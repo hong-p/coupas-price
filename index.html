@@ -189,7 +189,7 @@ function niceTicks(lo, hi, n) {
 }
 
 function bigChart(it) {
-  const W = Math.min(600, Math.max(320, (document.querySelector('#list').clientWidth || 360) - 26)), H = 210, L = 50, R = 10, T = 12, B = 24;
+  const W = Math.min(600, Math.max(320, (document.querySelector('#list').clientWidth || 360) - 26)), H = 220, L = 50, R = 10, T = 12, B = 34;
   if (!it.steps.length) return '<p class="state">유효한 가격 기록이 없습니다.</p>';
   const t0 = +it.first, t1 = Math.max(+it.end, t0 + 3600e3);
   const pad = Math.max((it.max - it.min) * 0.15, it.max * 0.02);
@@ -202,8 +202,11 @@ function bigChart(it) {
   const days = (t1 - t0) / 864e5, nx = W < 420 ? 3 : 4;
   for (let i = 0; i <= nx; i++) {
     const t = t0 + (t1 - t0) * i / nx, d = new Date(t);
-    const lab = days > 1 ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}시` : `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    g += `<text x="${x(t)}" y="${H-8}" text-anchor="${i===0?'start':i===nx?'end':'middle'}">${lab}</text>`;
+    const hm = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const anchor = i===0?'start':i===nx?'end':'middle';
+    g += days > 1
+      ? `<text x="${x(t)}" y="${H-B+14}" text-anchor="${anchor}">${d.getMonth()+1}/${d.getDate()}<tspan x="${x(t)}" dy="12">${hm}</tspan></text>`
+      : `<text x="${x(t)}" y="${H-B+16}" text-anchor="${anchor}">${hm}</text>`;
   }
   const path = stepPath(it.steps, x, y, it.end);
   const area = `${path}V${H-B}H${x(it.first)}Z`;
