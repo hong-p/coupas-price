@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>쿠팡 가격 추적</title>
-<meta name="description" content="쿠팡 상품 100개의 가격 변동을 2시간마다 기록한 대시보드">
+<meta name="description" content="쿠팡 상품의 가격 변동을 2시간마다 기록한 대시보드">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <style>
@@ -57,6 +57,10 @@ select{font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1px
 .meta{font-size:11.5px;color:var(--faint);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .badge{font-size:11px;font-weight:600;color:var(--badge);background:var(--badge-bg);border-radius:6px;padding:1px 6px}
 .badge.so{color:var(--muted);background:var(--surface2)}
+.badge.wait{color:var(--accent);background:var(--surface2)}
+.item.pending .rowh{cursor:default}
+.item.pending .head{cursor:default;grid-template-columns:minmax(0,1fr) auto}
+.price b.none{color:var(--faint);font-weight:400}
 .spark{width:76px;height:28px;display:block}
 .price{text-align:right;white-space:nowrap}
 .price b{font-size:15px}
@@ -118,7 +122,7 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
 <script>
 const SB = 'https://wuhgjejqdblbariyclnr.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_hW64duKncjuJcU6cwycJgg_RLHzNpVX';
-const CATS = ['전체','육아','장난감','유기농식재료','기타'];
+const CATS = ['전체','육아','장난감','유기농식재료','생필품','식품','기타'];
 const state = { items: [], imgs: new Map(), cat: '전체', q: '', sort: 'disc', open: new Set() };
 const $ = s => document.querySelector(s);
 const won = n => n == null ? '–' : n.toLocaleString('ko-KR') + '원';
@@ -126,10 +130,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmtT = d => `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 const dayKey = d => d.toLocaleDateString('ko-KR', {timeZone:'Asia/Seoul'});
 
-async function getAll(table, select, order) {
+async function getAll(table, select, order, filter = '') {
   const out = []; const page = 1000;
   for (let from = 0; ; from += page) {
-    const r = await fetch(`${SB}${table}?select=${select}&order=${order}`, {
+    const r = await fetch(`${SB}${table}?select=${select}&order=${order}${filter ? '&' + filter : ''}`, {
       headers: { apikey: KEY, Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items' } });
     if (!r.ok) throw new Error(`${table} ${r.status}`);
     const rows = await r.json(); out.push(...rows);
@@ -144,7 +148,7 @@ function build(products, prices, posts) {
   const postsBy = new Map();
   for (const p of posts) (postsBy.get(p.product_id) || postsBy.set(p.product_id, []).get(p.product_id)).push(p);
   let lastCheck = 0;
-  const items = products.filter(p => p.product_id !== 1 && p.tracking !== false).map(p => {
+  const items = products.filter(p => p.product_id !== 1 && p.tracking === true).map(p => {
     const raw = (byP.get(p.product_id) || []).map(r => ({...r, t: new Date(r.checked_at)})).sort((a,b) => a.t - b.t);
     const latestRaw = raw[raw.length - 1];
     if (latestRaw && +latestRaw.t > lastCheck) lastCheck = +latestRaw.t;
@@ -165,6 +169,7 @@ function build(products, prices, posts) {
       lastChange: last ? { t: last.t, dir: last.price > prev.price ? 1 : -1, diff: last.price - prev.price } : null,
       atLow: cur != null && max > min && cur === min,
       soldOut: !!latestRaw?.sold_out,
+      pending: !raw.length,
       posts: (postsBy.get(p.product_id) || []).sort((a,b) => new Date(b.posted_at) - new Date(a.posted_at)),
     };
   });
@@ -260,8 +265,19 @@ function detail(it) {
   </div>`;
 }
 
+function pendingRow(it) {
+  return `<li class="item pending" data-id="${it.product_id}">
+    <div class="rowh">${thumb(it)}<div class="head">
+      <div><div class="name">${esc(it.name)}</div>
+        <div class="meta"><span class="badge wait">기록 대기</span><span class="chg none">다음 확인 때부터 기록</span></div></div>
+      <div class="price"><b class="none">–</b></div>
+    </div></div>
+  </li>`;
+}
+
 function row(it) {
   const lc = it.lastChange;
+  if (it.pending) return pendingRow(it);
   const chg = lc ? `<span class="chg ${lc.dir<0?'down':'up'}">${lc.dir<0?'↓':'↑'}${Math.abs(lc.diff).toLocaleString('ko-KR')} · ${fmtT(lc.t)}</span>` : '<span class="chg none">변동 없음</span>';
   const pct = Math.round(it.disc * 100);
   const open = state.open.has(it.product_id);
@@ -284,13 +300,15 @@ function render() {
     recent: (a,b) => (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || b.disc - a.disc,
     name: (a,b) => a.name.localeCompare(b.name, 'ko'),
   }[state.sort];
-  list.sort(cmp);
-  $('#count').textContent = `${list.length}개 상품`;
+  list.sort((a,b) => (a.pending - b.pending) || cmp(a,b));
+  const nPend = list.filter(i => i.pending).length;
+  $('#count').textContent = `${list.length}개 상품` + (nPend ? ` · 기록 대기 ${nPend}개` : '');
   $('#list').innerHTML = list.length ? list.map(row).join('') : '<li class="state">조건에 맞는 상품이 없습니다.</li>';
 }
 
 function renderChips() {
-  $('#chips').innerHTML = CATS.map(c => {
+  const cats = [...CATS, ...new Set(state.items.map(i => i.category).filter(c => c && !CATS.includes(c)))];
+  $('#chips').innerHTML = cats.map(c => {
     const n = c === '전체' ? state.items.length : state.items.filter(i => i.category === c).length;
     return n || c === '전체' ? `<button class="chip" data-cat="${c}" aria-pressed="${state.cat===c}">${c} ${n}</button>` : '';
   }).join('');
@@ -311,7 +329,7 @@ async function load() {
   $('#list').innerHTML = '<li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li>';
   try {
     const [products, prices, posts, imgs] = await Promise.all([
-      getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id'),
+      getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id', 'tracking=eq.true'),
       getAll('prices', 'id,product_id,checked_at,price,sold_out,option_mismatch,found', 'id'),
       getAll('lowest_posts', 'product_id,posted_at,price,threads_url', 'posted_at').catch(() => []),
       getAll('product_images', 'product_id,image_url', 'product_id').catch(() => []),
@@ -334,6 +352,7 @@ $('#list').addEventListener('click', e => {
   if (e.target.closest('.thumb')) { e.stopPropagation(); return; }
   const h = e.target.closest('.rowh'); if (!h) return;
   const li = h.closest('.item'), id = +li.dataset.id;
+  if (li.classList.contains('pending')) return;
   state.open.has(id) ? state.open.delete(id) : state.open.add(id);
   const it = state.items.find(i => i.product_id === id);
   li.outerHTML = row(it);
