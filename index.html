@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쿠팡 가격 추적</title>
+<meta name="description" content="쿠팡 상품 100개의 가격 변동을 2시간마다 기록한 대시보드">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f6f6f4; --surface:#ffffff; --surface2:#f0f0ec; --line:#e3e3de; --text:#1a1a18; --muted:#6b6b66; --faint:#9a9a94;
+  --accent:#2f5bd3; --up:#d23b3b; --down:#1f8a4c; --badge:#1f8a4c; --badge-bg:#e3f4ea; --chart:#2f5bd3; --chart-fill:rgba(47,91,211,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121212; --surface:#1b1b1a; --surface2:#242422; --line:#2e2e2b; --text:#ececea; --muted:#a0a09a; --faint:#6e6e69;
+    --accent:#7d9cf0; --up:#f07171; --down:#4cc584; --badge:#4cc584; --badge-bg:#163323; --chart:#7d9cf0; --chart-fill:rgba(125,156,240,.10);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121212; --surface:#1b1b1a; --surface2:#242422; --line:#2e2e2b; --text:#ececea; --muted:#a0a09a; --faint:#6e6e69;
+  --accent:#7d9cf0; --up:#f07171; --down:#4cc584; --badge:#4cc584; --badge-bg:#163323; --chart:#7d9cf0; --chart-fill:rgba(125,156,240,.10);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:20px;margin:4px 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px}
+.stat b{display:block;font-size:20px;line-height:1.15}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.time b{font-size:15px;line-height:1.55}
+@media (max-width:420px){.summary{grid-template-columns:repeat(2,1fr)}}
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 -16px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--line)}
+.row1{display:flex;gap:8px}
+input[type=search]{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+select{font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.list{list-style:none;margin:10px 0 0;padding:0}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.head{display:grid;grid-template-columns:1fr 76px auto;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.name{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{font-size:11.5px;color:var(--faint);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;color:var(--badge);background:var(--badge-bg);border-radius:6px;padding:1px 6px}
+.badge.so{color:var(--muted);background:var(--surface2)}
+.spark{width:76px;height:28px;display:block}
+.price{text-align:right;white-space:nowrap}
+.price b{font-size:15px}
+.price .disc{font-size:12px;color:var(--down);font-weight:600}
+.price .disc.zero{color:var(--faint);font-weight:400}
+.chg{font-size:11.5px}
+.chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.none{color:var(--faint)}
+.detail{border-top:1px solid var(--line);padding:12px}
+.big{width:100%;height:auto;display:block}
+.big text{fill:var(--muted);font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.grid div{background:var(--surface2);border-radius:8px;padding:6px 8px}
+.grid span{display:block;font-size:11px;color:var(--muted)}
+.grid b{font-size:14px}
+.grid .mx b{color:var(--up)} .grid .mn b{color:var(--down)}
+@media (max-width:420px){.grid{grid-template-columns:repeat(2,1fr)}}
+.hist{list-style:none;padding:0;margin:6px 0 10px;font-size:13px;max-height:220px;overflow:auto}
+.hist li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.hist .t{color:var(--muted)}
+h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
+.btn{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:11px;margin-top:8px}
+:root[data-theme="dark"] .btn{color:#111}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#111}}
+.posts a{color:var(--accent)}
+.state{padding:40px 12px;text-align:center;color:var(--muted)}
+.state.err{color:var(--up)}
+.state button{margin-top:10px;font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 10px;animation:s 0.8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.foot{color:var(--faint);font-size:12px;margin-top:18px;line-height:1.6}
+.count{font-size:12px;color:var(--faint);margin:8px 2px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>쿠팡 가격 추적</h1>
+  <p class="sub">2시간마다 확인한 가격 기록. 할인율은 추적 기간 중 최고가 대비입니다.</p>
+  <section class="summary" id="summary" aria-label="요약">
+    <div class="stat"><b>–</b><span>추적 상품</span></div>
+    <div class="stat"><b>–</b><span>오늘 가격 변동</span></div>
+    <div class="stat"><b>–</b><span>역대 최저가</span></div>
+    <div class="stat time"><b>–</b><span>마지막 확인</span></div>
+  </section>
+  <div class="controls">
+    <div class="row1">
+      <input type="search" id="q" placeholder="상품 검색" aria-label="상품 검색">
+      <select id="sort" aria-label="정렬">
+        <option value="disc">할인율순</option>
+        <option value="recent">최근 변동순</option>
+        <option value="name">이름순</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <p class="count" id="count"></p>
+  <ul class="list" id="list"><li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li></ul>
+  <p class="foot">쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다.<br>가격은 확인 시점 기준이며 실제 판매가와 다를 수 있습니다.</p>
+</div>
+<script>
+const SB = 'https://wuhgjejqdblbariyclnr.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_hW64duKncjuJcU6cwycJgg_RLHzNpVX';
+const CATS = ['전체','육아','장난감','유기농식재료','기타'];
+const state = { items: [], cat: '전체', q: '', sort: 'disc', open: new Set() };
+const $ = s => document.querySelector(s);
+const won = n => n == null ? '–' : n.toLocaleString('ko-KR') + '원';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT = d => `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const dayKey = d => d.toLocaleDateString('ko-KR', {timeZone:'Asia/Seoul'});
+
+async function getAll(table, select, order) {
+  const out = []; const page = 1000;
+  for (let from = 0; ; from += page) {
+    const r = await fetch(`${SB}${table}?select=${select}&order=${order}`, {
+      headers: { apikey: KEY, Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items' } });
+    if (!r.ok) throw new Error(`${table} ${r.status}`);
+    const rows = await r.json(); out.push(...rows);
+    if (rows.length < page) break;
+  }
+  return out;
+}
+
+function build(products, prices, posts) {
+  const byP = new Map();
+  for (const r of prices) { (byP.get(r.product_id) || byP.set(r.product_id, []).get(r.product_id)).push(r); }
+  const postsBy = new Map();
+  for (const p of posts) (postsBy.get(p.product_id) || postsBy.set(p.product_id, []).get(p.product_id)).push(p);
+  let lastCheck = 0;
+  const items = products.filter(p => p.product_id !== 1 && p.tracking !== false).map(p => {
+    const raw = (byP.get(p.product_id) || []).map(r => ({...r, t: new Date(r.checked_at)})).sort((a,b) => a.t - b.t);
+    const latestRaw = raw[raw.length - 1];
+    if (latestRaw && +latestRaw.t > lastCheck) lastCheck = +latestRaw.t;
+    const pts = raw.filter(r => r.price != null && !r.option_mismatch && r.found !== false);
+    const steps = [];
+    for (const r of pts) if (!steps.length || steps[steps.length-1].price !== r.price) steps.push({t: r.t, price: r.price});
+    const prices_ = pts.map(r => r.price);
+    const cur = pts.length ? pts[pts.length-1].price : null;
+    const max = prices_.length ? Math.max(...prices_) : null;
+    const min = prices_.length ? Math.min(...prices_) : null;
+    const avg = prices_.length ? Math.round(prices_.reduce((a,b) => a+b, 0) / prices_.length) : null;
+    const last = steps.length > 1 ? steps[steps.length-1] : null;
+    const prev = steps.length > 1 ? steps[steps.length-2] : null;
+    return {
+      ...p, pts, steps, cur, max, min, avg,
+      first: pts[0]?.t, end: pts[pts.length-1]?.t,
+      disc: max ? (max - cur) / max : 0,
+      lastChange: last ? { t: last.t, dir: last.price > prev.price ? 1 : -1, diff: last.price - prev.price } : null,
+      atLow: cur != null && max > min && cur === min,
+      soldOut: !!latestRaw?.sold_out,
+      posts: (postsBy.get(p.product_id) || []).sort((a,b) => new Date(b.posted_at) - new Date(a.posted_at)),
+    };
+  });
+  return { items, lastCheck };
+}
+
+function stepPath(pts, x, y, endT) {
+  let d = '';
+  pts.forEach((p, i) => { d += i ? `H${x(p.t).toFixed(1)}V${y(p.price).toFixed(1)}` : `M${x(p.t).toFixed(1)},${y(p.price).toFixed(1)}`; });
+  if (pts.length) d += `H${x(endT).toFixed(1)}`;
+  return d;
+}
+
+function spark(it) {
+  const W = 76, H = 28, P = 3;
+  if (!it.steps.length) return `<svg class="spark" viewBox="0 0 ${W} ${H}"></svg>`;
+  const t0 = +it.first, t1 = Math.max(+it.end, t0 + 1), lo = it.min, hi = it.max === it.min ? it.min + 1 : it.max;
+  const x = t => P + (t - t0) / (t1 - t0) * (W - 2*P);
+  const y = v => it.max === it.min ? H/2 : H - P - (v - lo) / (hi - lo) * (H - 2*P);
+  const col = it.lastChange ? (it.lastChange.dir < 0 ? 'var(--down)' : 'var(--up)') : 'var(--faint)';
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${stepPath(it.steps, x, y, it.end)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+
+function niceTicks(lo, hi, n) {
+  const span = hi - lo || Math.max(1, hi * 0.1);
+  const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(m => m*mag).find(s => s >= raw);
+  const out = []; for (let v = Math.floor(lo/step)*step; v <= hi + step*0.001; v += step) if (v >= lo - step*0.001) out.push(v);
+  return out;
+}
+
+function bigChart(it) {
+  const W = Math.min(600, Math.max(320, (document.querySelector('#list').clientWidth || 360) - 26)), H = 210, L = 50, R = 10, T = 12, B = 24;
+  if (!it.steps.length) return '<p class="state">유효한 가격 기록이 없습니다.</p>';
+  const t0 = +it.first, t1 = Math.max(+it.end, t0 + 3600e3);
+  const pad = Math.max((it.max - it.min) * 0.15, it.max * 0.02);
+  const lo = it.min - pad, hi = it.max + pad;
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const yt = niceTicks(lo, hi, 4).filter(v => v >= lo && v <= hi);
+  let g = '';
+  for (const v of yt) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v.toLocaleString('ko-KR')}</text>`;
+  const days = (t1 - t0) / 864e5, nx = W < 420 ? 3 : 4;
+  for (let i = 0; i <= nx; i++) {
+    const t = t0 + (t1 - t0) * i / nx, d = new Date(t);
+    const lab = days > 1 ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}시` : `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    g += `<text x="${x(t)}" y="${H-8}" text-anchor="${i===0?'start':i===nx?'end':'middle'}">${lab}</text>`;
+  }
+  const path = stepPath(it.steps, x, y, it.end);
+  const area = `${path}V${H-B}H${x(it.first)}Z`;
+  const pMax = it.steps.find(s => s.price === it.max), pMin = it.steps.find(s => s.price === it.min);
+  let dots = '';
+  if (it.max !== it.min) {
+    dots += `<circle cx="${x(pMax.t)}" cy="${y(it.max)}" r="4.5" fill="var(--up)" stroke="var(--surface)" stroke-width="2"/>`;
+    dots += `<circle cx="${x(pMin.t)}" cy="${y(it.min)}" r="4.5" fill="var(--down)" stroke="var(--surface)" stroke-width="2"/>`;
+  }
+  dots += `<circle cx="${x(it.end)}" cy="${y(it.cur)}" r="3" fill="var(--chart)"/>`;
+  return `<svg class="big" viewBox="0 0 ${W} ${H}" role="img" aria-label="가격 추이 그래프">${g}<path d="${area}" fill="var(--chart-fill)"/><path d="${path}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>`;
+}
+
+function detail(it) {
+  const hist = it.steps.slice().reverse().map((s, i, arr) => {
+    const prev = arr[i+1]; let c = '<span class="chg none">시작</span>';
+    if (prev) { const d = s.price - prev.price; c = `<span class="chg ${d<0?'down':'up'}">${d<0?'↓':'↑'} ${Math.abs(d).toLocaleString('ko-KR')}</span>`; }
+    return `<li><span class="t">${fmtT(s.t)}</span><span>${won(s.price)} ${c}</span></li>`;
+  }).join('');
+  const link = it.partners_link || it.coupang_url;
+  const posts = it.posts.length ? `<h3>최저가 알림 게시</h3><ul class="hist posts">${it.posts.map(p => `<li><span class="t">${fmtT(new Date(p.posted_at))}</span><span>${won(p.price)}${p.threads_url ? ` · <a href="${esc(p.threads_url)}" target="_blank" rel="noopener">스레드</a>` : ''}</span></li>`).join('')}</ul>` : '';
+  return `<div class="detail">
+    ${bigChart(it)}
+    <div class="grid">
+      <div><span>현재가</span><b>${won(it.cur)}</b></div>
+      <div class="mx"><span>최고가</span><b>${won(it.max)}</b></div>
+      <div class="mn"><span>최저가</span><b>${won(it.min)}</b></div>
+      <div><span>평균가</span><b>${won(it.avg)}</b></div>
+    </div>
+    <h3>변동 이력 (${Math.max(0, it.steps.length-1)}회)</h3>
+    <ul class="hist">${hist}</ul>
+    ${posts}
+    ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener sponsored">쿠팡에서 보기</a>` : ''}
+  </div>`;
+}
+
+function row(it) {
+  const lc = it.lastChange;
+  const chg = lc ? `<span class="chg ${lc.dir<0?'down':'up'}">${lc.dir<0?'↓':'↑'}${Math.abs(lc.diff).toLocaleString('ko-KR')} · ${fmtT(lc.t)}</span>` : '<span class="chg none">변동 없음</span>';
+  const pct = Math.round(it.disc * 100);
+  const open = state.open.has(it.product_id);
+  return `<li class="item" data-id="${it.product_id}">
+    <button class="head" aria-expanded="${open}">
+      <div><div class="name">${esc(it.name)}</div>
+        <div class="meta">${it.atLow ? '<span class="badge">역대 최저</span>' : ''}${it.soldOut ? '<span class="badge so">품절</span>' : ''}${chg}</div></div>
+      ${spark(it)}
+      <div class="price"><b>${won(it.cur)}</b><div class="disc ${pct ? '' : 'zero'}">${pct ? `최고가 -${pct}%` : '최고가'}</div></div>
+    </button>
+    ${open ? detail(it) : ''}
+  </li>`;
+}
+
+function render() {
+  const q = state.q.trim().toLowerCase();
+  let list = state.items.filter(it => (state.cat === '전체' || it.category === state.cat) && (!q || it.name.toLowerCase().includes(q)));
+  const cmp = {
+    disc: (a,b) => b.disc - a.disc || (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || a.name.localeCompare(b.name, 'ko'),
+    recent: (a,b) => (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || b.disc - a.disc,
+    name: (a,b) => a.name.localeCompare(b.name, 'ko'),
+  }[state.sort];
+  list.sort(cmp);
+  $('#count').textContent = `${list.length}개 상품`;
+  $('#list').innerHTML = list.length ? list.map(row).join('') : '<li class="state">조건에 맞는 상품이 없습니다.</li>';
+}
+
+function renderChips() {
+  $('#chips').innerHTML = CATS.map(c => {
+    const n = c === '전체' ? state.items.length : state.items.filter(i => i.category === c).length;
+    return n || c === '전체' ? `<button class="chip" data-cat="${c}" aria-pressed="${state.cat===c}">${c} ${n}</button>` : '';
+  }).join('');
+}
+
+function renderSummary(lastCheck) {
+  const today = dayKey(new Date());
+  const changed = state.items.filter(i => i.lastChange && dayKey(i.lastChange.t) === today).length;
+  const low = state.items.filter(i => i.atLow).length;
+  const s = $('#summary').children;
+  s[0].querySelector('b').textContent = state.items.length;
+  s[1].querySelector('b').textContent = changed;
+  s[2].querySelector('b').textContent = low;
+  s[3].querySelector('b').textContent = lastCheck ? fmtT(new Date(lastCheck)) : '–';
+}
+
+async function load() {
+  $('#list').innerHTML = '<li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li>';
+  try {
+    const [products, prices, posts] = await Promise.all([
+      getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id'),
+      getAll('prices', 'id,product_id,checked_at,price,sold_out,option_mismatch,found', 'id'),
+      getAll('lowest_posts', 'product_id,posted_at,price,threads_url', 'posted_at').catch(() => []),
+    ]);
+    const { items, lastCheck } = build(products, prices, posts);
+    state.items = items;
+    renderSummary(lastCheck); renderChips(); render();
+  } catch (e) {
+    console.error(e);
+    $('#list').innerHTML = `<li class="state err">데이터를 불러오지 못했습니다 (${esc(e.message)}).<br><button id="retry">다시 시도</button></li>`;
+  }
+}
+
+$('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
+$('#sort').addEventListener('change', e => { state.sort = e.target.value; render(); });
+$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.cat = b.dataset.cat; renderChips(); render(); });
+$('#list').addEventListener('click', e => {
+  if (e.target.id === 'retry') return load();
+  const h = e.target.closest('.head'); if (!h) return;
+  const li = h.parentElement, id = +li.dataset.id;
+  state.open.has(id) ? state.open.delete(id) : state.open.add(id);
+  const it = state.items.find(i => i.product_id === id);
+  li.outerHTML = row(it);
+});
+load();
+</script>
+</body>
+</html>
