@@ -44,7 +44,15 @@ select{font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1px
 .chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .list{list-style:none;margin:10px 0 0;padding:0}
 .item{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
-.head{display:grid;grid-template-columns:1fr 76px auto;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.rowh{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer}
+.thumb{flex:none;width:56px;height:56px;border-radius:10px;overflow:hidden;background:var(--surface2);display:block;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
+.thumb.lg{width:96px;height:96px;border-radius:12px}
+.dtop{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.dtop .dn{font-size:13.5px;line-height:1.4;min-width:0}
+.dtop .dn span{display:block;font-size:12px;color:var(--accent);margin-top:4px}
+.head{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:10px;align-items:center;padding:0;cursor:pointer;text-align:left;background:none;border:0;color:inherit;font:inherit}
+@media (max-width:420px){.head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n p" "n s";row-gap:2px}.head>div:first-child{grid-area:n}.head .spark{grid-area:s;justify-self:end;width:64px;height:22px}.head .price{grid-area:p}}
 .name{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{font-size:11.5px;color:var(--faint);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .badge{font-size:11px;font-weight:600;color:var(--badge);background:var(--badge-bg);border-radius:6px;padding:1px 6px}
@@ -111,7 +119,7 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
 const SB = 'https://wuhgjejqdblbariyclnr.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_hW64duKncjuJcU6cwycJgg_RLHzNpVX';
 const CATS = ['전체','육아','장난감','유기농식재료','기타'];
-const state = { items: [], cat: '전체', q: '', sort: 'disc', open: new Set() };
+const state = { items: [], imgs: new Map(), cat: '전체', q: '', sort: 'disc', open: new Set() };
 const $ = s => document.querySelector(s);
 const won = n => n == null ? '–' : n.toLocaleString('ko-KR') + '원';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -220,6 +228,14 @@ function bigChart(it) {
   return `<svg class="big" viewBox="0 0 ${W} ${H}" role="img" aria-label="가격 추이 그래프">${g}<path d="${area}" fill="var(--chart-fill)"/><path d="${path}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>`;
 }
 
+function thumb(it, lg) {
+  const link = it.partners_link || it.coupang_url, src = state.imgs.get(it.product_id) || it.image_url;
+  const img = src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="${lg?96:56}" height="${lg?96:56}">` : '';
+  return link
+    ? `<a class="thumb${lg?' lg':''}" href="${esc(link)}" target="_blank" rel="noopener sponsored" aria-label="${esc(it.name)} 쿠팡에서 보기">${img}</a>`
+    : `<span class="thumb${lg?' lg':''}">${img}</span>`;
+}
+
 function detail(it) {
   const hist = it.steps.slice().reverse().map((s, i, arr) => {
     const prev = arr[i+1]; let c = '<span class="chg none">시작</span>';
@@ -229,6 +245,7 @@ function detail(it) {
   const link = it.partners_link || it.coupang_url;
   const posts = it.posts.length ? `<h3>최저가 알림 게시</h3><ul class="hist posts">${it.posts.map(p => `<li><span class="t">${fmtT(new Date(p.posted_at))}</span><span>${won(p.price)}${p.threads_url ? ` · <a href="${esc(p.threads_url)}" target="_blank" rel="noopener">스레드</a>` : ''}</span></li>`).join('')}</ul>` : '';
   return `<div class="detail">
+    <div class="dtop">${thumb(it, true)}<div class="dn">${esc(it.name)}${link ? '<span>사진을 누르면 쿠팡으로 이동</span>' : ''}</div></div>
     ${bigChart(it)}
     <div class="grid">
       <div><span>현재가</span><b>${won(it.cur)}</b></div>
@@ -249,12 +266,12 @@ function row(it) {
   const pct = Math.round(it.disc * 100);
   const open = state.open.has(it.product_id);
   return `<li class="item" data-id="${it.product_id}">
-    <button class="head" aria-expanded="${open}">
+    <div class="rowh">${thumb(it)}<button class="head" aria-expanded="${open}">
       <div><div class="name">${esc(it.name)}</div>
         <div class="meta">${it.atLow ? '<span class="badge">역대 최저</span>' : ''}${it.soldOut ? '<span class="badge so">품절</span>' : ''}${chg}</div></div>
       ${spark(it)}
       <div class="price"><b>${won(it.cur)}</b><div class="disc ${pct ? '' : 'zero'}">${pct ? `최고가 -${pct}%` : '최고가'}</div></div>
-    </button>
+    </button></div>
     ${open ? detail(it) : ''}
   </li>`;
 }
@@ -293,11 +310,13 @@ function renderSummary(lastCheck) {
 async function load() {
   $('#list').innerHTML = '<li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li>';
   try {
-    const [products, prices, posts] = await Promise.all([
+    const [products, prices, posts, imgs] = await Promise.all([
       getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id'),
       getAll('prices', 'id,product_id,checked_at,price,sold_out,option_mismatch,found', 'id'),
       getAll('lowest_posts', 'product_id,posted_at,price,threads_url', 'posted_at').catch(() => []),
+      getAll('product_images', 'product_id,image_url', 'product_id').catch(() => []),
     ]);
+    state.imgs = new Map(imgs.filter(r => r.image_url).map(r => [r.product_id, r.image_url]));
     const { items, lastCheck } = build(products, prices, posts);
     state.items = items;
     renderSummary(lastCheck); renderChips(); render();
@@ -312,12 +331,14 @@ $('#sort').addEventListener('change', e => { state.sort = e.target.value; render
 $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.cat = b.dataset.cat; renderChips(); render(); });
 $('#list').addEventListener('click', e => {
   if (e.target.id === 'retry') return load();
-  const h = e.target.closest('.head'); if (!h) return;
-  const li = h.parentElement, id = +li.dataset.id;
+  if (e.target.closest('.thumb')) { e.stopPropagation(); return; }
+  const h = e.target.closest('.rowh'); if (!h) return;
+  const li = h.closest('.item'), id = +li.dataset.id;
   state.open.has(id) ? state.open.delete(id) : state.open.add(id);
   const it = state.items.find(i => i.product_id === id);
   li.outerHTML = row(it);
 });
+document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.parentElement?.classList.contains('thumb')) t.remove(); }, true);
 load();
 </script>
 </body>
