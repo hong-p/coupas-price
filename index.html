@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>쿠팡 가격 추적</title>
-<meta name="description" content="쿠팡 상품의 가격 변동을 2시간마다 기록한 대시보드">
+<meta name="description" content="쿠팡 상품의 가격 변동을 기록한 대시보드 (쿠팡 파트너스 광고 포함)">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <style>
@@ -92,12 +92,24 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
 @keyframes s{to{transform:rotate(360deg)}}
 .foot{color:var(--faint);font-size:12px;margin-top:18px;line-height:1.6}
 .count{font-size:12px;color:var(--faint);margin:8px 2px 0}
+.ad{background:#fff4d6;color:#3d2e00;border:2px solid #e0a800;border-radius:12px;padding:10px 12px;margin:8px 0 6px;font-size:14.5px;font-weight:700;line-height:1.45}
+.ad .tag{display:inline-block;background:#3d2e00;color:#fff4d6;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+:root[data-theme="dark"] .ad{background:#3a2d06;color:#ffe9a8;border-color:#e0a800}
+:root[data-theme="dark"] .ad .tag{background:#ffe9a8;color:#3a2d06}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ad{background:#3a2d06;color:#ffe9a8;border-color:#e0a800}:root:not([data-theme="light"]) .ad .tag{background:#ffe9a8;color:#3a2d06}}
+.thumb{position:relative}
+.adb{position:absolute;top:2px;left:2px;z-index:1;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:700;line-height:1;border-radius:4px;padding:2px 4px;pointer-events:none}
+.thumb.lg .adb{font-size:11px;padding:3px 5px}
+.btnrow{display:flex;gap:8px;align-items:center;margin-top:8px}
+.btnrow .btn{flex:1;margin-top:0}
+.adl{flex:none;font-size:13px;font-weight:700;color:var(--text);border:1.5px solid var(--text);border-radius:8px;padding:6px 9px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>쿠팡 가격 추적</h1>
-  <p class="sub">2시간마다 확인한 가격 기록. 할인율은 추적 기간 중 최고가 대비입니다.</p>
+  <p class="ad" role="note"><span class="tag">광고</span>이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <p class="sub">가격은 확인 시점 기준이며 실제 가격·할인(와우 회원가 등)과 다를 수 있어요. 할인율은 추적 기간 중 최고가 대비입니다.</p>
   <section class="summary" id="summary" aria-label="요약">
     <div class="stat"><b>–</b><span>추적 상품</span></div>
     <div class="stat"><b>–</b><span>오늘 가격 변동</span></div>
@@ -117,7 +129,7 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
   </div>
   <p class="count" id="count"></p>
   <ul class="list" id="list"><li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li></ul>
-  <p class="foot">쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받을 수 있습니다.<br>가격은 확인 시점 기준이며 실제 판매가와 다를 수 있습니다.</p>
+  <p class="foot">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>가격은 확인 시점 기준이며 실제 가격·할인(와우 회원가 등)과 다를 수 있어요.</p>
 </div>
 <script>
 const SB = 'https://wuhgjejqdblbariyclnr.supabase.co/rest/v1/';
@@ -142,34 +154,41 @@ async function getAll(table, select, order, filter = '') {
   return out;
 }
 
-function build(products, prices, posts) {
+// price_points: 상품별 첫 기록, 가격이 바뀐 시점, 마지막 유효 기록(is_latest)만 담긴 뷰
+function build(products, points, posts) {
   const byP = new Map();
-  for (const r of prices) { (byP.get(r.product_id) || byP.set(r.product_id, []).get(r.product_id)).push(r); }
+  for (const r of points) { (byP.get(r.product_id) || byP.set(r.product_id, []).get(r.product_id)).push(r); }
   const postsBy = new Map();
   for (const p of posts) (postsBy.get(p.product_id) || postsBy.set(p.product_id, []).get(p.product_id)).push(p);
   let lastCheck = 0;
   const items = products.filter(p => p.product_id !== 1 && p.tracking === true).map(p => {
-    const raw = (byP.get(p.product_id) || []).map(r => ({...r, t: new Date(r.checked_at)})).sort((a,b) => a.t - b.t);
-    const latestRaw = raw[raw.length - 1];
-    if (latestRaw && +latestRaw.t > lastCheck) lastCheck = +latestRaw.t;
-    const pts = raw.filter(r => r.price != null && !r.option_mismatch && r.found !== false);
+    const pts = (byP.get(p.product_id) || []).filter(r => r.price != null).map(r => ({...r, t: new Date(r.checked_at)})).sort((a,b) => a.t - b.t);
+    const latest = pts.find(r => r.is_latest) || pts[pts.length-1];
+    if (latest && +latest.t > lastCheck) lastCheck = +latest.t;
     const steps = [];
     for (const r of pts) if (!steps.length || steps[steps.length-1].price !== r.price) steps.push({t: r.t, price: r.price});
-    const prices_ = pts.map(r => r.price);
-    const cur = pts.length ? pts[pts.length-1].price : null;
+    const prices_ = steps.map(r => r.price);
+    const cur = latest ? latest.price : null;
     const max = prices_.length ? Math.max(...prices_) : null;
     const min = prices_.length ? Math.min(...prices_) : null;
-    const avg = prices_.length ? Math.round(prices_.reduce((a,b) => a+b, 0) / prices_.length) : null;
+    const end = latest?.t;
+    // 시간 가중 평균: 각 가격이 유지된 시간 × 가격 / 전체 시간 (마지막 구간은 is_latest 시각까지)
+    let avg = null;
+    if (steps.length) {
+      let sum = 0, dur = 0;
+      steps.forEach((s, i) => { const d = (i + 1 < steps.length ? +steps[i+1].t : +end) - +s.t; if (d > 0) { sum += s.price * d; dur += d; } });
+      avg = Math.round(dur > 0 ? sum / dur : cur);
+    }
     const last = steps.length > 1 ? steps[steps.length-1] : null;
     const prev = steps.length > 1 ? steps[steps.length-2] : null;
     return {
       ...p, pts, steps, cur, max, min, avg,
-      first: pts[0]?.t, end: pts[pts.length-1]?.t,
+      first: pts[0]?.t, end,
       disc: max ? (max - cur) / max : 0,
       lastChange: last ? { t: last.t, dir: last.price > prev.price ? 1 : -1, diff: last.price - prev.price } : null,
       atLow: cur != null && max > min && cur === min,
-      soldOut: !!latestRaw?.sold_out,
-      pending: !raw.length,
+      soldOut: !!latest?.sold_out,
+      pending: !pts.length,
       posts: (postsBy.get(p.product_id) || []).sort((a,b) => new Date(b.posted_at) - new Date(a.posted_at)),
     };
   });
@@ -235,9 +254,9 @@ function bigChart(it) {
 
 function thumb(it, lg) {
   const link = it.partners_link || it.coupang_url, src = state.imgs.get(it.product_id) || it.image_url;
-  const img = src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="${lg?96:56}" height="${lg?96:56}">` : '';
+  const img = (src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="${lg?96:56}" height="${lg?96:56}">` : '') + (link ? '<span class="adb">광고</span>' : '');
   return link
-    ? `<a class="thumb${lg?' lg':''}" href="${esc(link)}" target="_blank" rel="noopener sponsored" aria-label="${esc(it.name)} 쿠팡에서 보기">${img}</a>`
+    ? `<a class="thumb${lg?' lg':''}" href="${esc(link)}" target="_blank" rel="noopener sponsored" aria-label="광고: ${esc(it.name)} 쿠팡에서 보기">${img}</a>`
     : `<span class="thumb${lg?' lg':''}">${img}</span>`;
 }
 
@@ -261,7 +280,7 @@ function detail(it) {
     <h3>변동 이력 (${Math.max(0, it.steps.length-1)}회)</h3>
     <ul class="hist">${hist}</ul>
     ${posts}
-    ${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener sponsored">쿠팡에서 보기</a>` : ''}
+    ${link ? `<div class="btnrow"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener sponsored">쿠팡에서 보기</a><span class="adl">광고</span></div>` : ''}
   </div>`;
 }
 
@@ -328,14 +347,14 @@ function renderSummary(lastCheck) {
 async function load() {
   $('#list').innerHTML = '<li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li>';
   try {
-    const [products, prices, posts, imgs] = await Promise.all([
+    const [products, points, posts, imgs] = await Promise.all([
       getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id', 'tracking=eq.true'),
-      getAll('prices', 'id,product_id,checked_at,price,sold_out,option_mismatch,found', 'id'),
+      getAll('price_points', 'product_id,checked_at,price,sold_out,is_latest', 'product_id,checked_at'),
       getAll('lowest_posts', 'product_id,posted_at,price,threads_url', 'posted_at').catch(() => []),
       getAll('product_images', 'product_id,image_url', 'product_id').catch(() => []),
     ]);
     state.imgs = new Map(imgs.filter(r => r.image_url).map(r => [r.product_id, r.image_url]));
-    const { items, lastCheck } = build(products, prices, posts);
+    const { items, lastCheck } = build(products, points, posts);
     state.items = items;
     renderSummary(lastCheck); renderChips(); render();
   } catch (e) {
