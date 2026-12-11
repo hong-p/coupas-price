@@ -11,16 +11,19 @@
 :root{
   --bg:#f6f6f4; --surface:#ffffff; --surface2:#f0f0ec; --line:#e3e3de; --text:#1a1a18; --muted:#6b6b66; --faint:#9a9a94;
   --accent:#2f5bd3; --up:#d23b3b; --down:#1f8a4c; --badge:#1f8a4c; --badge-bg:#e3f4ea; --chart:#2f5bd3; --chart-fill:rgba(47,91,211,.08);
+  --offer:#b4235a; --offer-bg:#fbe7ef;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#121212; --surface:#1b1b1a; --surface2:#242422; --line:#2e2e2b; --text:#ececea; --muted:#a0a09a; --faint:#6e6e69;
     --accent:#7d9cf0; --up:#f07171; --down:#4cc584; --badge:#4cc584; --badge-bg:#163323; --chart:#7d9cf0; --chart-fill:rgba(125,156,240,.10);
+    --offer:#f28bb0; --offer-bg:#3a1826;
   }
 }
 :root[data-theme="dark"]{
   --bg:#121212; --surface:#1b1b1a; --surface2:#242422; --line:#2e2e2b; --text:#ececea; --muted:#a0a09a; --faint:#6e6e69;
   --accent:#7d9cf0; --up:#f07171; --down:#4cc584; --badge:#4cc584; --badge-bg:#163323; --chart:#7d9cf0; --chart-fill:rgba(125,156,240,.10);
+  --offer:#f28bb0; --offer-bg:#3a1826;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -67,6 +70,12 @@ select{font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1px
 .price .disc{font-size:12px;color:var(--down);font-weight:600}
 .price .disc.zero{color:var(--faint);font-weight:400}
 .chg{font-size:11.5px}
+.price .offer{font-size:11.5px;color:var(--offer);font-weight:600}
+.badge.cp{color:var(--offer);background:var(--offer-bg)}
+.offerbox{background:var(--offer-bg);border-radius:10px;padding:8px 10px;margin:10px 0 4px;font-size:13px;line-height:1.45}
+.offerbox b{color:var(--offer);font-size:16px}
+.offerbox .c{display:block;color:var(--muted);font-size:12px}
+.basis{font-size:11.5px;color:var(--faint);margin:2px 0 0}
 .chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.none{color:var(--faint)}
 .detail{border-top:1px solid var(--line);padding:12px}
 .big{width:100%;height:auto;display:block}
@@ -109,7 +118,7 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
 <div class="wrap">
   <h1>쿠팡 가격 추적</h1>
   <p class="ad" role="note"><span class="tag">광고</span>이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
-  <p class="sub">가격은 확인 시점 기준이며 실제 가격·할인(와우 회원가 등)과 다를 수 있어요. 할인율은 추적 기간 중 최고가 대비입니다.</p>
+  <p class="sub">가격·그래프는 기존에 수집한 가격 기준이에요. 따로 확인한 할인가는 <b style="color:var(--offer)">조건부 가격</b>으로 구분해 표시하며, 실제 적용 여부와 조건은 쿠팡에서 확인해 주세요. 할인율은 추적 기간 중 최고가 대비입니다.</p>
   <section class="summary" id="summary" aria-label="요약">
     <div class="stat"><b>–</b><span>추적 상품</span></div>
     <div class="stat"><b>–</b><span>오늘 가격 변동</span></div>
@@ -140,6 +149,13 @@ const $ = s => document.querySelector(s);
 const won = n => n == null ? '–' : n.toLocaleString('ko-KR') + '원';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtT = d => `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+// 조건부 가격(price_points.offer_*). price/그래프/최고·최저·평균에는 절대 섞지 않는다.
+const OFFER = {
+  normal_coupon: { label: '쿠폰 적용가', cond: '일반 쿠폰 적용 시' },
+  wow_coupon:    { label: '와우쿠폰가', cond: '와우 회원 쿠폰 적용 시' },
+  wow_instant:   { label: '와우 회원가', cond: '와우 회원 할인 적용 시' },
+  instant:       { label: '즉시할인가', cond: '즉시 할인 적용 시' },
+};
 const dayKey = d => d.toLocaleDateString('ko-KR', {timeZone:'Asia/Seoul'});
 
 async function getAll(table, select, order, filter = '') {
@@ -188,6 +204,8 @@ function build(products, points, posts) {
       lastChange: last ? { t: last.t, dir: last.price > prev.price ? 1 : -1, diff: last.price - prev.price } : null,
       atLow: cur != null && max > min && cur === min,
       soldOut: !!latest?.sold_out,
+      offer: latest && latest.offer_price != null && latest.offer_price < latest.price && OFFER[latest.offer_kind]
+        ? { price: latest.offer_price, kind: latest.offer_kind, title: latest.offer_title, t: latest.t } : null,
       pending: !pts.length,
       posts: (postsBy.get(p.product_id) || []).sort((a,b) => new Date(b.posted_at) - new Date(a.posted_at)),
     };
@@ -270,7 +288,9 @@ function detail(it) {
   const posts = it.posts.length ? `<h3>최저가 알림 게시</h3><ul class="hist posts">${it.posts.map(p => `<li><span class="t">${fmtT(new Date(p.posted_at))}</span><span>${won(p.price)}${p.threads_url ? ` · <a href="${esc(p.threads_url)}" target="_blank" rel="noopener">스레드</a>` : ''}</span></li>`).join('')}</ul>` : '';
   return `<div class="detail">
     <div class="dtop">${thumb(it, true)}<div class="dn">${esc(it.name)}${link ? '<span>사진을 누르면 쿠팡으로 이동</span>' : ''}</div></div>
+    ${it.offer ? `<div class="offerbox"><span>${OFFER[it.offer.kind].label}</span> <b>${won(it.offer.price)}</b> <span>(기록 가격 ${won(it.cur)} 대비 ${won(it.cur - it.offer.price)} 낮음)</span><span class="c">${OFFER[it.offer.kind].cond}${it.offer.title ? ` · 쿠팡 표시 '${esc(it.offer.title)}'` : ''} · ${fmtT(it.offer.t)} 확인 · 실제 적용 여부와 조건은 쿠팡에서 확인</span></div>` : ''}
     ${bigChart(it)}
+    <p class="basis">그래프·현재가·최고/최저/평균은 기존에 수집한 가격 기준이며, 조건부 가격은 포함하지 않습니다.</p>
     <div class="grid">
       <div><span>현재가</span><b>${won(it.cur)}</b></div>
       <div class="mx"><span>최고가</span><b>${won(it.max)}</b></div>
@@ -305,7 +325,7 @@ function row(it) {
       <div><div class="name">${esc(it.name)}</div>
         <div class="meta">${it.atLow ? '<span class="badge">역대 최저</span>' : ''}${it.soldOut ? '<span class="badge so">품절</span>' : ''}${chg}</div></div>
       ${spark(it)}
-      <div class="price"><b>${won(it.cur)}</b><div class="disc ${pct ? '' : 'zero'}">${pct ? `최고가 -${pct}%` : '최고가'}</div></div>
+      <div class="price"><b>${won(it.cur)}</b><div class="disc ${pct ? '' : 'zero'}">${pct ? `최고가 -${pct}%` : '최고가'}</div>${it.offer ? `<div class="offer">${OFFER[it.offer.kind].label} ${won(it.offer.price)}</div>` : ''}</div>
     </button></div>
     ${open ? detail(it) : ''}
   </li>`;
@@ -349,7 +369,9 @@ async function load() {
   try {
     const [products, points, posts, imgs] = await Promise.all([
       getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id', 'tracking=eq.true'),
-      getAll('price_points', 'product_id,checked_at,price,sold_out,is_latest', 'product_id,checked_at'),
+      // offer_* 열은 migration 20261211190000 이후에만 있다. 없으면 기존 5열로 다시 읽는다(호환).
+      getAll('price_points', 'product_id,checked_at,price,sold_out,is_latest,offer_price,offer_kind,offer_title', 'product_id,checked_at')
+        .catch(() => getAll('price_points', 'product_id,checked_at,price,sold_out,is_latest', 'product_id,checked_at')),
       getAll('lowest_posts', 'product_id,posted_at,price,threads_url', 'posted_at').catch(() => []),
       getAll('product_images', 'product_id,image_url', 'product_id').catch(() => []),
     ]);
