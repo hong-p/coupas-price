@@ -123,17 +123,29 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
 .btnrow{display:flex;gap:8px;align-items:center;margin-top:8px}
 .btnrow .btn{flex:1;margin-top:0}
 .adl{flex:none;font-size:13px;font-weight:700;color:var(--text);border:1.5px solid var(--text);border-radius:8px;padding:6px 9px}
+button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
+button.stat:hover{border-color:var(--faint)}
+.tools{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.tools .chip{white-space:nowrap}
+#lowOnly[aria-pressed=false]{color:var(--badge);border-color:var(--badge)}
+.gone{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;margin:8px 0 10px;font-size:14px;line-height:1.45}
+.copy-item{display:block;width:100%;font:inherit;font-size:14px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:8px;cursor:pointer}
+.copy-url{display:block;width:100%;font:inherit;font-size:13px;padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}
+/* ?item= 링크로 들어온 상품: 그래프와 함께 쿠팡 버튼이 첫 화면에 보이도록 버튼 줄을 화면 아래에 붙인다 */
+.item.linked{overflow:visible}
+.item.linked .btnrow{position:sticky;bottom:0;z-index:2;background:var(--surface);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>쿠팡 가격 추적</h1>
   <p class="ad" role="note"><span class="tag">광고</span>이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <p class="gone" id="gone" role="status" hidden>이 상품은 추적이 종료됐어요. 대신 지금 역대 최저인 상품을 보여드려요.</p>
   <p class="sub">따로 확인한 <b style="color:var(--offer)">조건부 가격</b>(쿠폰 적용가·와우 회원가 등)이 있는 상품은 그 가격을 크게 보여 주고 조건을 함께 표시해요. 실제 적용 여부와 조건은 쿠팡에서 확인해 주세요. 그래프·할인율·역대 최저·최고/최저/평균은 기존에 수집한 <b>기록 가격</b> 기준이며, 할인율은 추적 기간 중 기록 최고가 대비입니다.</p>
   <section class="summary" id="summary" aria-label="요약">
-    <div class="stat"><b>–</b><span>추적 상품</span></div>
-    <div class="stat"><b>–</b><span>오늘 가격 변동</span></div>
-    <div class="stat"><b>–</b><span>역대 최저가</span></div>
+    <button type="button" class="stat" data-act="all"><b>–</b><span>추적 상품</span></button>
+    <button type="button" class="stat" data-act="recent"><b>–</b><span>오늘 가격 변동</span></button>
+    <button type="button" class="stat" data-act="lowest"><b>–</b><span>역대 최저가</span></button>
     <div class="stat time"><b>–</b><span>마지막 확인</span></div>
   </section>
   <div class="controls">
@@ -146,6 +158,10 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
       </select>
     </div>
     <div class="chips" id="chips"></div>
+    <div class="tools">
+      <button type="button" class="chip" id="lowOnly" aria-pressed="false">역대 최저만</button>
+      <button type="button" class="chip" id="copyFilter" data-label="현재 필터 링크 복사" aria-live="polite">현재 필터 링크 복사</button>
+    </div>
   </div>
   <p class="count" id="count"></p>
   <ul class="list" id="list"><li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li></ul>
@@ -155,7 +171,11 @@ h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
 const SB = 'https://wuhgjejqdblbariyclnr.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_hW64duKncjuJcU6cwycJgg_RLHzNpVX';
 const CATS = ['전체','육아','장난감','유기농식재료','생필품','식품','기타'];
-const state = { items: [], imgs: new Map(), cat: '전체', q: '', sort: 'disc', open: new Set() };
+const state = { items: [], imgs: new Map(), cat: '전체', q: '', sort: 'disc', open: new Set(),
+  lowOnly: false,  // 역대 최저만
+  item: null,      // 주소의 ?item= (문자열 product_id). 사용자가 필터를 바꾸면 null
+  gone: false,     // ?item= 상품이 목록에 없어 역대 최저 목록으로 대신한 상태
+  loaded: false };
 const $ = s => document.querySelector(s);
 const won = n => n == null ? '–' : n.toLocaleString('ko-KR') + '원';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,6 +187,41 @@ const OFFER = {
   wow_instant:   { label: '와우 회원가', cond: '와우 회원 할인 적용 시', before: '기록가' },
   instant:       { label: '즉시할인가', cond: '즉시 할인 적용 시', before: '기록가' },
 };
+// 주소 쿼리: item, cat, filter=lowest, sort=discount|recent|name. 기본값은 주소에 넣지 않는다.
+const SORTS = { discount: 'disc', recent: 'recent', name: 'name' };
+const OWN_PARAMS = ['item', 'cat', 'filter', 'sort'];
+const isLinked = it => !state.gone && state.item === String(it.product_id);
+const allCats = () => [...CATS, ...new Set(state.items.map(i => i.category).filter(c => c && !CATS.includes(c)))];
+
+function readUrl() {
+  const p = new URLSearchParams(location.search), sort = p.get('sort');
+  state.item = (p.get('item') || '').trim() || null;
+  state.cat = p.get('cat') || '전체';  // 아는 카테고리인지는 데이터를 읽은 뒤 확인
+  state.lowOnly = p.get('filter') === 'lowest';
+  state.sort = Object.hasOwn(SORTS, sort) ? SORTS[sort] : 'disc';
+  $('#sort').value = state.sort;
+}
+
+function filterParams(p = new URLSearchParams()) {
+  if (state.cat !== '전체') p.set('cat', state.cat);
+  if (state.lowOnly) p.set('filter', 'lowest');
+  if (state.sort !== 'disc') p.set('sort', Object.keys(SORTS).find(k => SORTS[k] === state.sort));
+  return p;
+}
+
+// 공유용 주소: utm_* 같은 다른 파라미터는 넣지 않는다.
+const shareUrl = p => location.origin + location.pathname + (`${p}` && `?${p}`);
+
+// 사용자가 카테고리·필터·정렬을 바꿀 때 거치는 곳. 링크로 온 상품 고정과 종료 안내를 풀고 주소를 맞춘다.
+function change(patch) {
+  Object.assign(state, patch, { item: null, gone: false });
+  const p = new URLSearchParams(location.search);
+  OWN_PARAMS.forEach(k => p.delete(k));
+  const qs = filterParams(p).toString();
+  history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  renderChips(); render();
+}
+
 const dayKey = d => d.toLocaleDateString('ko-KR', {timeZone:'Asia/Seoul'});
 
 async function getAll(table, select, order, filter = '') {
@@ -314,11 +369,12 @@ function detail(it) {
     <ul class="hist">${hist}</ul>
     ${posts}
     ${link ? `<div class="btnrow"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener sponsored">쿠팡에서 보기</a><span class="adl">광고</span></div>` : ''}
+    <button type="button" class="copy-item" data-label="링크 복사" aria-live="polite">링크 복사</button>
   </div>`;
 }
 
 function pendingRow(it) {
-  return `<li class="item pending" data-id="${it.product_id}">
+  return `<li class="item pending${isLinked(it) ? ' linked' : ''}" data-id="${it.product_id}">
     <div class="rowh">${thumb(it)}<div class="head">
       <div><div class="name">${esc(it.name)}</div>
         <div class="meta"><span class="badge wait">기록 대기</span><span class="chg none">다음 확인 때부터 기록</span></div></div>
@@ -333,7 +389,7 @@ function row(it) {
   const chg = lc ? `<span class="chg ${lc.dir<0?'down':'up'}">${lc.dir<0?'↓':'↑'}${Math.abs(lc.diff).toLocaleString('ko-KR')} · ${fmtT(lc.t)}</span>` : '<span class="chg none">변동 없음</span>';
   const pct = Math.round(it.disc * 100);
   const open = state.open.has(it.product_id);
-  return `<li class="item" data-id="${it.product_id}">
+  return `<li class="item${isLinked(it) ? ' linked' : ''}" data-id="${it.product_id}">
     <div class="rowh">${thumb(it)}<button class="head" aria-expanded="${open}">
       <div><div class="name">${esc(it.name)}</div>
         <div class="meta">${it.atLow ? (it.offer ? '<span class="badge rec">기록가 역대 최저</span>' : '<span class="badge">역대 최저</span>') : ''}${it.soldOut ? '<span class="badge so">품절</span>' : ''}${chg}</div></div>
@@ -347,25 +403,73 @@ function row(it) {
 }
 
 function render() {
+  $('#gone').hidden = !state.gone;
+  $('#sort').value = state.sort;
+  if (!state.loaded) return;  // 불러오는 중·실패 화면을 빈 목록으로 덮지 않는다
   const q = state.q.trim().toLowerCase();
-  let list = state.items.filter(it => (state.cat === '전체' || it.category === state.cat) && (!q || it.name.toLowerCase().includes(q)));
+  let list = state.items.filter(it => (isLinked(it) || ((state.cat === '전체' || it.category === state.cat) && (!state.lowOnly || it.atLow))) && (!q || it.name.toLowerCase().includes(q)));
   const cmp = {
     disc: (a,b) => b.disc - a.disc || (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || a.name.localeCompare(b.name, 'ko'),
     recent: (a,b) => (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || b.disc - a.disc,
     name: (a,b) => a.name.localeCompare(b.name, 'ko'),
   }[state.sort];
-  list.sort((a,b) => (a.pending - b.pending) || cmp(a,b));
+  list.sort((a,b) => (isLinked(b) - isLinked(a)) || (a.pending - b.pending) || cmp(a,b));
   const nPend = list.filter(i => i.pending).length;
   $('#count').textContent = `${list.length}개 상품` + (nPend ? ` · 기록 대기 ${nPend}개` : '');
-  $('#list').innerHTML = list.length ? list.map(row).join('') : '<li class="state">조건에 맞는 상품이 없습니다.</li>';
+  $('#list').innerHTML = list.length ? list.map(row).join('') : state.lowOnly && !q
+    ? `<li class="state">${state.cat === '전체' ? '' : `${esc(state.cat)} 카테고리에 `}지금 역대 최저인 상품이 없어요.<br>다른 카테고리를 고르거나 ‘역대 최저만’을 꺼 보세요.</li>`
+    : '<li class="state">조건에 맞는 상품이 없습니다.</li>';
 }
 
 function renderChips() {
-  const cats = [...CATS, ...new Set(state.items.map(i => i.category).filter(c => c && !CATS.includes(c)))];
-  $('#chips').innerHTML = cats.map(c => {
+  const low = $('#lowOnly');
+  low.setAttribute('aria-pressed', state.lowOnly);
+  if (!state.loaded) return;
+  low.textContent = `역대 최저만 ${state.items.filter(i => i.atLow && (state.cat === '전체' || i.category === state.cat)).length}`;
+  $('#chips').innerHTML = allCats().map(c => {
     const n = c === '전체' ? state.items.length : state.items.filter(i => i.category === c).length;
-    return n || c === '전체' ? `<button class="chip" data-cat="${c}" aria-pressed="${state.cat===c}">${c} ${n}</button>` : '';
+    return n || c === '전체' || c === state.cat ? `<button class="chip" data-cat="${c}" aria-pressed="${state.cat===c}">${c} ${n}</button>` : '';
   }).join('');
+  // 주소로 고른 카테고리가 가로 스크롤 밖에 있으면 보이게 옮긴다
+  const box = $('#chips'), on = box.querySelector('[aria-pressed=true]');
+  const b = box.getBoundingClientRect(), o = on.getBoundingClientRect();
+  if (o.right > b.right) box.scrollLeft += o.right - b.right; else if (o.left < b.left) box.scrollLeft += o.left - b.left;
+}
+
+// 상품 카드를 필터 바 바로 아래에 맞추고, 화면이 낮으면 그래프 끝이 쿠팡 버튼 위에 오도록 더 내린다
+function scrollToLinked() {
+  const li = $('.item.linked'); if (!li) return;
+  const pageY = el => el.getBoundingClientRect().top + scrollY, bar = $('.controls').offsetHeight + 8;
+  let y = pageY(li) - bar;
+  const chart = li.querySelector('.big');
+  if (chart) {
+    const btn = li.querySelector('.btnrow')?.offsetHeight || 0;
+    const chartEnd = chart.getBoundingClientRect().bottom + scrollY - (innerHeight - btn - 4);
+    y = Math.max(y, Math.min(chartEnd, pageY(chart) - bar));
+  }
+  scrollTo(0, y);
+}
+
+async function copyLink(btn, url) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {
+    const t = document.createElement('textarea');
+    t.value = url; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch {}
+    t.remove(); btn.focus({ preventScroll: true });
+  }
+  btn.textContent = ok ? '복사됐어요 ✓' : '복사 실패 · 직접 복사';
+  clearTimeout(btn.timer);
+  btn.timer = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1800);
+  // 자동 복사가 모두 막힌 브라우저에서는 주소를 직접 복사할 수 있게 보여 준다
+  const host = btn.closest('.tools') || btn;
+  if (host.nextElementSibling?.matches('.copy-url')) host.nextElementSibling.remove();
+  if (!ok) {
+    const f = document.createElement('input');
+    f.className = 'copy-url'; f.readOnly = true; f.value = url; f.setAttribute('aria-label', '복사할 주소');
+    host.after(f); f.select();
+  }
 }
 
 function renderSummary(lastCheck) {
@@ -393,7 +497,14 @@ async function load() {
     state.imgs = new Map(imgs.filter(r => r.image_url).map(r => [r.product_id, r.image_url]));
     const { items, lastCheck } = build(products, points, posts);
     state.items = items;
-    renderSummary(lastCheck); renderChips(); render();
+    state.loaded = true;
+    if (!allCats().includes(state.cat)) state.cat = '전체';
+    if (state.item && items.length) {
+      const it = items.find(isLinked);
+      if (it) state.open.add(it.product_id);
+      else { state.gone = true; state.lowOnly = true; }
+    }
+    renderSummary(lastCheck); renderChips(); render(); scrollToLinked();
   } catch (e) {
     console.error(e);
     $('#list').innerHTML = `<li class="state err">데이터를 불러오지 못했습니다 (${esc(e.message)}).<br><button id="retry">다시 시도</button></li>`;
@@ -401,10 +512,25 @@ async function load() {
 }
 
 $('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
-$('#sort').addEventListener('change', e => { state.sort = e.target.value; render(); });
-$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.cat = b.dataset.cat; renderChips(); render(); });
+$('#sort').addEventListener('change', e => change({ sort: e.target.value }));
+$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; change({ cat: b.dataset.cat }); });
+$('#lowOnly').addEventListener('click', () => change({ lowOnly: !state.lowOnly }));
+$('#copyFilter').addEventListener('click', e => copyLink(e.currentTarget, shareUrl(filterParams())));
+$('#summary').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'lowest') change({ lowOnly: true });
+  else if (act === 'recent') change({ sort: 'recent' });
+  else if (act === 'all') { $('#q').value = ''; change({ cat: '전체', lowOnly: false, sort: 'disc', q: '' }); }
+});
 $('#list').addEventListener('click', e => {
   if (e.target.id === 'retry') return load();
+  const copy = e.target.closest('.copy-item');
+  if (copy) {
+    const it = state.items.find(i => String(i.product_id) === copy.closest('.item').dataset.id);
+    const p = new URLSearchParams({ item: it.product_id });
+    if (it.category) p.set('cat', it.category);
+    return copyLink(copy, shareUrl(p));
+  }
   if (e.target.closest('.thumb')) { e.stopPropagation(); return; }
   const h = e.target.closest('.rowh'); if (!h) return;
   const li = h.closest('.item'), id = +li.dataset.id;
@@ -414,6 +540,8 @@ $('#list').addEventListener('click', e => {
   li.outerHTML = row(it);
 });
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.parentElement?.classList.contains('thumb')) t.remove(); }, true);
+readUrl();
+if (state.item) history.scrollRestoration = 'manual';  // 새로고침해도 링크 상품 위치로
 load();
 </script>
 </body>
