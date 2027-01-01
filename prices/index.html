@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-view="prices">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쿠팡 가격 추적</title>
+<meta name="description" content="쿠팡 상품의 가격 변동을 기록한 대시보드 (쿠팡 파트너스 광고 포함)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="prices-view" class="wrap">
+  <div class="page-head">
+    <h1>쿠팡 가격 추적</h1>
+    <a class="view-link" href="/">추천템 번호 목록</a>
+  </div>
+  <p class="ad" role="note"><span class="tag">광고</span>이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <p class="gone" id="gone" role="status" hidden>이 상품은 추적이 종료됐어요. 대신 지금 역대 최저인 상품을 보여드려요.</p>
+  <p class="sub">따로 확인한 <b style="color:var(--offer)">조건부 가격</b>(쿠폰 적용가·와우 회원가 등)이 있는 상품은 그 가격을 크게 보여 주고 조건을 함께 표시해요. 실제 적용 여부와 조건은 쿠팡에서 확인해 주세요. 그래프·할인율·역대 최저·최고/최저/평균은 기존에 수집한 <b>기록 가격</b> 기준이며, 할인율은 추적 기간 중 기록 최고가 대비입니다.</p>
+  <section class="summary" id="summary" aria-label="요약">
+    <button type="button" class="stat" data-act="all"><b>–</b><span>추적 상품</span></button>
+    <button type="button" class="stat" data-act="recent"><b>–</b><span>오늘 가격 변동</span></button>
+    <button type="button" class="stat" data-act="lowest"><b>–</b><span>역대 최저가</span></button>
+    <div class="stat time"><b>–</b><span>마지막 확인</span></div>
+  </section>
+  <div class="controls">
+    <div class="row1">
+      <input type="search" id="q" placeholder="상품 검색" aria-label="상품 검색">
+      <select id="sort" aria-label="정렬">
+        <option value="disc">할인율순</option>
+        <option value="recent">최근 변동순</option>
+        <option value="name">이름순</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="tools">
+      <button type="button" class="chip" id="lowOnly" aria-pressed="false">역대 최저만</button>
+      <button type="button" class="chip" id="copyFilter" data-label="현재 필터 링크 복사" aria-live="polite">현재 필터 링크 복사</button>
+    </div>
+  </div>
+  <p class="count" id="count"></p>
+  <ul class="list" id="list"><li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li></ul>
+  <p class="foot">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>가격은 확인 시점 기준이며 실제 가격·할인(와우 회원가 등)과 다를 수 있어요.</p>
+</div>
+<script src="/config.js"></script>
+<script src="/prices.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-view="picks">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@baby_n_me_23 추천템 모음</title>
+<meta name="description" content="@baby_n_me_23 스레드 추천템 번호 목록 (쿠팡 파트너스 광고 포함)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main id="picks-view" class="hub-wrap">
+  <p class="ad hub-ad" role="note"><span class="tag">광고</span>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <header class="hub-header">
+    <div class="hub-profile">
+      <div class="hub-avatar" aria-hidden="true">23</div>
+      <div class="hub-id">
+        <span class="hub-handle">@baby_n_me_23</span>
+        <h1 class="hub-title-main">추천템 모음</h1>
+      </div>
+    </div>
+    <p class="hub-desc">스레드에서 소개한 추천템을 번호로 빠르게 찾아 바로 확인해 보세요.</p>
+    <nav class="hub-tabs" aria-label="보기 전환">
+      <span class="hub-tab active" aria-current="page">추천템 번호 목록</span>
+      <a class="hub-tab" href="/prices">최저가 가격추적 보러가기</a>
+    </nav>
+  </header>
+  <div class="hub-search-bar">
+    <div class="hub-search-box">
+      <svg class="hub-search-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="8.5" cy="8.5" r="5.5"/>
+        <path d="M13 13l4 4" stroke-linecap="round"/>
+      </svg>
+      <input type="search" id="hub-q" class="hub-search-input" placeholder="번호(예: 4, 4번) 또는 상품명 검색" aria-label="추천템 번호 또는 상품명 검색" autocomplete="off">
+      <button type="button" id="hub-clear" class="hub-search-clear" aria-label="검색어 지우기" hidden>×</button>
+    </div>
+  </div>
+  <p class="hub-count" id="hub-count" hidden></p>
+  <ul class="hub-list" id="hub-list"><li class="state"><div class="spin"></div>추천템 목록을 불러오는 중…</li></ul>
+  <footer class="hub-foot">
+    이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>
+    <a href="/prices">최저가 가격추적 보러가기</a>
+  </footer>
+</main>
+<script src="/config.js"></script>
+<script src="/picks.js"></script>
+</body>
+</html>
