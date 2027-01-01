@@ -1,144 +1,62 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-view="picks">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>쿠팡 가격 추적</title>
-<meta name="description" content="쿠팡 상품의 가격 변동을 기록한 대시보드 (쿠팡 파트너스 광고 포함)">
+<title>@baby_n_me_23 추천템 모음</title>
+<meta name="description" content="@baby_n_me_23 스레드 추천템 번호 목록 및 쿠팡 가격 추적 (쿠팡 파트너스 광고 포함)">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<style>
-:root{
-  --bg:#f6f6f4; --surface:#ffffff; --surface2:#f0f0ec; --line:#e3e3de; --text:#1a1a18; --muted:#6b6b66; --faint:#9a9a94;
-  --accent:#2f5bd3; --up:#d23b3b; --down:#1f8a4c; --badge:#1f8a4c; --badge-bg:#e3f4ea; --chart:#2f5bd3; --chart-fill:rgba(47,91,211,.08);
-  --offer:#b4235a; --offer-bg:#fbe7ef;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#121212; --surface:#1b1b1a; --surface2:#242422; --line:#2e2e2b; --text:#ececea; --muted:#a0a09a; --faint:#6e6e69;
-    --accent:#7d9cf0; --up:#f07171; --down:#4cc584; --badge:#4cc584; --badge-bg:#163323; --chart:#7d9cf0; --chart-fill:rgba(125,156,240,.10);
-    --offer:#f28bb0; --offer-bg:#3a1826;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#121212; --surface:#1b1b1a; --surface2:#242422; --line:#2e2e2b; --text:#ececea; --muted:#a0a09a; --faint:#6e6e69;
-  --accent:#7d9cf0; --up:#f07171; --down:#4cc584; --badge:#4cc584; --badge-bg:#163323; --chart:#7d9cf0; --chart-fill:rgba(125,156,240,.10);
-  --offer:#f28bb0; --offer-bg:#3a1826;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-.wrap{max-width:760px;margin:0 auto;padding:16px 16px 48px}
-h1{font-size:20px;margin:4px 0 2px;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
-.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px}
-.stat b{display:block;font-size:20px;line-height:1.15}
-.stat span{font-size:11.5px;color:var(--muted)}
-.stat.time b{font-size:15px;line-height:1.55}
-@media (max-width:420px){.summary{grid-template-columns:repeat(2,1fr)}}
-.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;margin:0 -16px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--line)}
-.row1{display:flex;gap:8px}
-input[type=search]{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
-select{font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
-.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
-.chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.list{list-style:none;margin:10px 0 0;padding:0}
-.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
-.rowh{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer}
-.thumb{flex:none;width:56px;height:56px;border-radius:10px;overflow:hidden;background:var(--surface2);display:block;border:1px solid var(--line)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block;background:#fff}
-.thumb.lg{width:96px;height:96px;border-radius:12px}
-.dtop{display:flex;gap:12px;align-items:center;margin-bottom:10px}
-.dtop .dn{font-size:13.5px;line-height:1.4;min-width:0}
-.dtop .dn span{display:block;font-size:12px;color:var(--accent);margin-top:4px}
-.head{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 76px auto;gap:10px;align-items:center;padding:0;cursor:pointer;text-align:left;background:none;border:0;color:inherit;font:inherit}
-@media (max-width:420px){.head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n p" "n s";row-gap:2px}.head>div:first-child{grid-area:n}.head .spark{grid-area:s;justify-self:end;width:64px;height:22px}.head .price{grid-area:p}}
-.name{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.meta{font-size:11.5px;color:var(--faint);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.badge{font-size:11px;font-weight:600;color:var(--badge);background:var(--badge-bg);border-radius:6px;padding:1px 6px}
-.badge.so{color:var(--muted);background:var(--surface2)}
-.badge.wait{color:var(--accent);background:var(--surface2)}
-.item.pending .rowh{cursor:default}
-.item.pending .head{cursor:default;grid-template-columns:minmax(0,1fr) auto}
-.price b.none{color:var(--faint);font-weight:400}
-.spark{width:76px;height:28px;display:block}
-.price{text-align:right;white-space:nowrap}
-.price b{font-size:15px}
-.price .disc{font-size:12px;color:var(--down);font-weight:600}
-.price .disc.zero{color:var(--faint);font-weight:400}
-.chg{font-size:11.5px}
-.price .offer{font-size:11.5px;color:var(--offer);font-weight:600}
-.price b.op{color:var(--offer);font-size:16px}
-.price .olab{font-size:11px;font-weight:700;color:var(--offer);background:var(--offer-bg);border-radius:5px;padding:0 5px;display:inline-block;margin-top:1px}
-.price .rec{font-size:11px;color:var(--muted);margin-top:1px}
-.price .rec .disc{display:inline;font-size:11px}
-.badge.rec{color:var(--muted);background:var(--surface2);font-weight:500}
-.nowbox{background:var(--offer-bg);border-radius:10px;padding:10px 12px;margin:10px 0 6px;line-height:1.45}
-.nowbox .k{font-size:12px;font-weight:700;color:var(--offer)}
-.nowbox .v{display:block;font-size:24px;font-weight:800;color:var(--offer);margin:1px 0}
-.nowbox .c{display:block;font-size:12.5px;color:var(--text)}
-.nowbox .r{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.sect{font-size:13px;font-weight:700;margin:12px 0 2px}
-.badge.cp{color:var(--offer);background:var(--offer-bg)}
-.offerbox{background:var(--offer-bg);border-radius:10px;padding:8px 10px;margin:10px 0 4px;font-size:13px;line-height:1.45}
-.offerbox b{color:var(--offer);font-size:16px}
-.offerbox .c{display:block;color:var(--muted);font-size:12px}
-.basis{font-size:11.5px;color:var(--faint);margin:2px 0 0}
-.chg.up{color:var(--up)} .chg.down{color:var(--down)} .chg.none{color:var(--faint)}
-.detail{border-top:1px solid var(--line);padding:12px}
-.big{width:100%;height:auto;display:block}
-.big text{fill:var(--muted);font-size:11px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
-.grid div{background:var(--surface2);border-radius:8px;padding:6px 8px}
-.grid span{display:block;font-size:11px;color:var(--muted)}
-.grid b{font-size:14px}
-.grid .mx b{color:var(--up)} .grid .mn b{color:var(--down)}
-@media (max-width:420px){.grid{grid-template-columns:repeat(2,1fr)}}
-.hist{list-style:none;padding:0;margin:6px 0 10px;font-size:13px;max-height:220px;overflow:auto}
-.hist li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
-.hist .t{color:var(--muted)}
-h3{font-size:13px;margin:12px 0 2px;color:var(--muted);font-weight:600}
-.btn{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:11px;margin-top:8px}
-:root[data-theme="dark"] .btn{color:#111}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#111}}
-.posts a{color:var(--accent)}
-.state{padding:40px 12px;text-align:center;color:var(--muted)}
-.state.err{color:var(--up)}
-.state button{margin-top:10px;font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
-.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 10px;animation:s 0.8s linear infinite}
-@keyframes s{to{transform:rotate(360deg)}}
-.foot{color:var(--faint);font-size:12px;margin-top:18px;line-height:1.6}
-.count{font-size:12px;color:var(--faint);margin:8px 2px 0}
-.ad{background:#fff4d6;color:#3d2e00;border:2px solid #e0a800;border-radius:12px;padding:10px 12px;margin:8px 0 6px;font-size:14.5px;font-weight:700;line-height:1.45}
-.ad .tag{display:inline-block;background:#3d2e00;color:#fff4d6;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:1px}
-:root[data-theme="dark"] .ad{background:#3a2d06;color:#ffe9a8;border-color:#e0a800}
-:root[data-theme="dark"] .ad .tag{background:#ffe9a8;color:#3a2d06}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ad{background:#3a2d06;color:#ffe9a8;border-color:#e0a800}:root:not([data-theme="light"]) .ad .tag{background:#ffe9a8;color:#3a2d06}}
-.thumb{position:relative}
-.adb{position:absolute;top:2px;left:2px;z-index:1;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:700;line-height:1;border-radius:4px;padding:2px 4px;pointer-events:none}
-.thumb.lg .adb{font-size:11px;padding:3px 5px}
-.btnrow{display:flex;gap:8px;align-items:center;margin-top:8px}
-.btnrow .btn{flex:1;margin-top:0}
-.adl{flex:none;font-size:13px;font-weight:700;color:var(--text);border:1.5px solid var(--text);border-radius:8px;padding:6px 9px}
-button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
-button.stat:hover{border-color:var(--faint)}
-.tools{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
-.tools .chip{white-space:nowrap}
-#lowOnly[aria-pressed=false]{color:var(--badge);border-color:var(--badge)}
-.gone{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;margin:8px 0 10px;font-size:14px;line-height:1.45}
-.copy-item{display:block;width:100%;font:inherit;font-size:14px;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px;margin-top:8px;cursor:pointer}
-.copy-url{display:block;width:100%;font:inherit;font-size:13px;padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}
-/* ?item= 링크로 들어온 상품: 그래프와 함께 쿠팡 버튼이 첫 화면에 보이도록 버튼 줄을 화면 아래에 붙인다 */
-.item.linked{overflow:visible}
-.item.linked .btnrow{position:sticky;bottom:0;z-index:2;background:var(--surface);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
-</style>
+<script>
+(function(){
+  var p = new URLSearchParams(location.search);
+  var isPrices = p.has('filter') || p.has('cat') || p.has('item') || p.has('product') || p.has('sort') || p.get('view') === 'prices';
+  document.documentElement.dataset.view = isPrices ? 'prices' : 'picks';
+  if (isPrices) document.title = '쿠팡 가격 추적';
+})();
+</script>
+<link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="wrap">
-  <h1>쿠팡 가격 추적</h1>
+<main id="picks-view" class="hub-wrap">
+  <p class="ad hub-ad" role="note"><span class="tag">광고</span>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <header class="hub-header">
+    <div class="hub-profile">
+      <div class="hub-avatar" aria-hidden="true">23</div>
+      <div class="hub-id">
+        <span class="hub-handle">@baby_n_me_23</span>
+        <h1 class="hub-title-main">추천템 모음</h1>
+      </div>
+    </div>
+    <p class="hub-desc">스레드에서 소개한 추천템을 번호로 빠르게 찾아 바로 확인해 보세요.</p>
+    <nav class="hub-tabs" aria-label="보기 전환">
+      <span class="hub-tab active" aria-current="page">추천템 번호 목록</span>
+      <a class="hub-tab" href="/prices">최저가 가격추적 보러가기</a>
+    </nav>
+  </header>
+  <div class="hub-search-bar">
+    <div class="hub-search-box">
+      <svg class="hub-search-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="8.5" cy="8.5" r="5.5"/>
+        <path d="M13 13l4 4" stroke-linecap="round"/>
+      </svg>
+      <input type="search" id="hub-q" class="hub-search-input" placeholder="번호(예: 4, 4번) 또는 상품명 검색" aria-label="추천템 번호 또는 상품명 검색" autocomplete="off">
+      <button type="button" id="hub-clear" class="hub-search-clear" aria-label="검색어 지우기" hidden>×</button>
+    </div>
+  </div>
+  <p class="hub-count" id="hub-count" hidden></p>
+  <ul class="hub-list" id="hub-list"><li class="state"><div class="spin"></div>추천템 목록을 불러오는 중…</li></ul>
+  <footer class="hub-foot">
+    이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>
+    <a href="/prices">최저가 가격추적 보러가기</a>
+  </footer>
+</main>
+
+<div id="prices-view" class="wrap">
+  <div class="page-head">
+    <h1>쿠팡 가격 추적</h1>
+    <a class="view-link" href="/">추천템 번호 목록</a>
+  </div>
   <p class="ad" role="note"><span class="tag">광고</span>이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
   <p class="gone" id="gone" role="status" hidden>이 상품은 추적이 종료됐어요. 대신 지금 역대 최저인 상품을 보여드려요.</p>
   <p class="sub">따로 확인한 <b style="color:var(--offer)">조건부 가격</b>(쿠폰 적용가·와우 회원가 등)이 있는 상품은 그 가격을 크게 보여 주고 조건을 함께 표시해요. 실제 적용 여부와 조건은 쿠팡에서 확인해 주세요. 그래프·할인율·역대 최저·최고/최저/평균은 기존에 수집한 <b>기록 가격</b> 기준이며, 할인율은 추적 기간 중 기록 최고가 대비입니다.</p>
@@ -167,382 +85,9 @@ button.stat:hover{border-color:var(--faint)}
   <ul class="list" id="list"><li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li></ul>
   <p class="foot">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>가격은 확인 시점 기준이며 실제 가격·할인(와우 회원가 등)과 다를 수 있어요.</p>
 </div>
-<script>
-const SB = 'https://wuhgjejqdblbariyclnr.supabase.co/rest/v1/';
-const KEY = 'sb_publishable_hW64duKncjuJcU6cwycJgg_RLHzNpVX';
-const CATS = ['전체','육아','장난감','유기농식재료','생필품','식품','기타'];
-const state = { items: [], imgs: new Map(), cat: '전체', q: '', sort: 'disc', open: new Set(),
-  lowOnly: false,  // 역대 최저만
-  item: null,      // 주소의 ?item= (문자열 product_id). 사용자가 필터를 바꾸면 null
-  gone: false,     // ?item= 상품이 목록에 없어 역대 최저 목록으로 대신한 상태
-  loaded: false };
-const $ = s => document.querySelector(s);
-const won = n => n == null ? '–' : n.toLocaleString('ko-KR') + '원';
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtT = d => `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-// 조건부 가격(price_points.offer_*). price/그래프/최고·최저·평균에는 절대 섞지 않는다.
-const OFFER = {
-  normal_coupon: { label: '쿠폰 적용가', cond: '일반 쿠폰 적용 시', before: '쿠폰 적용 전 기록가' },
-  wow_coupon:    { label: '와우쿠폰가', cond: '와우 회원 쿠폰 적용 시', before: '기록가' },
-  wow_instant:   { label: '와우 회원가', cond: '와우 회원 할인 적용 시', before: '기록가' },
-  instant:       { label: '즉시할인가', cond: '즉시 할인 적용 시', before: '기록가' },
-};
-// 주소 쿼리: item, cat, filter=lowest, sort=discount|recent|name. 기본값은 주소에 넣지 않는다.
-const SORTS = { discount: 'disc', recent: 'recent', name: 'name' };
-const OWN_PARAMS = ['item', 'cat', 'filter', 'sort'];
-const isLinked = it => !state.gone && state.item === String(it.product_id);
-const allCats = () => [...CATS, ...new Set(state.items.map(i => i.category).filter(c => c && !CATS.includes(c)))];
 
-function readUrl() {
-  const p = new URLSearchParams(location.search), sort = p.get('sort');
-  state.item = (p.get('item') || '').trim() || null;
-  state.cat = p.get('cat') || '전체';  // 아는 카테고리인지는 데이터를 읽은 뒤 확인
-  state.lowOnly = p.get('filter') === 'lowest';
-  state.sort = Object.hasOwn(SORTS, sort) ? SORTS[sort] : 'disc';
-  $('#sort').value = state.sort;
-}
-
-function filterParams(p = new URLSearchParams()) {
-  if (state.cat !== '전체') p.set('cat', state.cat);
-  if (state.lowOnly) p.set('filter', 'lowest');
-  if (state.sort !== 'disc') p.set('sort', Object.keys(SORTS).find(k => SORTS[k] === state.sort));
-  return p;
-}
-
-// 공유용 주소: utm_* 같은 다른 파라미터는 넣지 않는다.
-const shareUrl = p => location.origin + location.pathname + (`${p}` && `?${p}`);
-
-// 사용자가 카테고리·필터·정렬을 바꿀 때 거치는 곳. 링크로 온 상품 고정과 종료 안내를 풀고 주소를 맞춘다.
-function change(patch) {
-  Object.assign(state, patch, { item: null, gone: false });
-  const p = new URLSearchParams(location.search);
-  OWN_PARAMS.forEach(k => p.delete(k));
-  const qs = filterParams(p).toString();
-  history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
-  renderChips(); render();
-}
-
-const dayKey = d => d.toLocaleDateString('ko-KR', {timeZone:'Asia/Seoul'});
-
-async function getAll(table, select, order, filter = '') {
-  const out = []; const page = 1000;
-  for (let from = 0; ; from += page) {
-    const r = await fetch(`${SB}${table}?select=${select}&order=${order}${filter ? '&' + filter : ''}`, {
-      headers: { apikey: KEY, Range: `${from}-${from + page - 1}`, 'Range-Unit': 'items' } });
-    if (!r.ok) throw new Error(`${table} ${r.status}`);
-    const rows = await r.json(); out.push(...rows);
-    if (rows.length < page) break;
-  }
-  return out;
-}
-
-// price_points: 상품별 첫 기록, 가격이 바뀐 시점, 마지막 유효 기록(is_latest)만 담긴 뷰
-function build(products, points, posts) {
-  const byP = new Map();
-  for (const r of points) { (byP.get(r.product_id) || byP.set(r.product_id, []).get(r.product_id)).push(r); }
-  const postsBy = new Map();
-  for (const p of posts) (postsBy.get(p.product_id) || postsBy.set(p.product_id, []).get(p.product_id)).push(p);
-  let lastCheck = 0;
-  const items = products.filter(p => p.product_id !== 1 && p.tracking === true).map(p => {
-    const pts = (byP.get(p.product_id) || []).filter(r => r.price != null).map(r => ({...r, t: new Date(r.checked_at)})).sort((a,b) => a.t - b.t);
-    const latest = pts.find(r => r.is_latest) || pts[pts.length-1];
-    if (latest && +latest.t > lastCheck) lastCheck = +latest.t;
-    const steps = [];
-    for (const r of pts) if (!steps.length || steps[steps.length-1].price !== r.price) steps.push({t: r.t, price: r.price});
-    const prices_ = steps.map(r => r.price);
-    const cur = latest ? latest.price : null;
-    const max = prices_.length ? Math.max(...prices_) : null;
-    const min = prices_.length ? Math.min(...prices_) : null;
-    const end = latest?.t;
-    // 시간 가중 평균: 각 가격이 유지된 시간 × 가격 / 전체 시간 (마지막 구간은 is_latest 시각까지)
-    let avg = null;
-    if (steps.length) {
-      let sum = 0, dur = 0;
-      steps.forEach((s, i) => { const d = (i + 1 < steps.length ? +steps[i+1].t : +end) - +s.t; if (d > 0) { sum += s.price * d; dur += d; } });
-      avg = Math.round(dur > 0 ? sum / dur : cur);
-    }
-    const last = steps.length > 1 ? steps[steps.length-1] : null;
-    const prev = steps.length > 1 ? steps[steps.length-2] : null;
-    return {
-      ...p, pts, steps, cur, max, min, avg,
-      first: pts[0]?.t, end,
-      disc: max ? (max - cur) / max : 0,
-      lastChange: last ? { t: last.t, dir: last.price > prev.price ? 1 : -1, diff: last.price - prev.price } : null,
-      atLow: cur != null && max > min && cur === min,
-      soldOut: !!latest?.sold_out,
-      // 최신 기록(is_latest)에 붙은 offer만. 기준가가 다르거나(새 관측) 기록가보다 낮지 않으면 표시하지 않는다.
-      offer: latest && latest.is_latest && latest.offer_price != null && latest.offer_price < latest.price && OFFER[latest.offer_kind]
-        && (latest.offer_base_price == null || latest.offer_base_price === latest.price)
-        ? { price: latest.offer_price, kind: latest.offer_kind, title: latest.offer_title, t: latest.t } : null,
-      pending: !pts.length,
-      posts: (postsBy.get(p.product_id) || []).sort((a,b) => new Date(b.posted_at) - new Date(a.posted_at)),
-    };
-  });
-  return { items, lastCheck };
-}
-
-function stepPath(pts, x, y, endT) {
-  let d = '';
-  pts.forEach((p, i) => { d += i ? `H${x(p.t).toFixed(1)}V${y(p.price).toFixed(1)}` : `M${x(p.t).toFixed(1)},${y(p.price).toFixed(1)}`; });
-  if (pts.length) d += `H${x(endT).toFixed(1)}`;
-  return d;
-}
-
-function spark(it) {
-  const W = 76, H = 28, P = 3;
-  if (!it.steps.length) return `<svg class="spark" viewBox="0 0 ${W} ${H}"></svg>`;
-  const t0 = +it.first, t1 = Math.max(+it.end, t0 + 1), lo = it.min, hi = it.max === it.min ? it.min + 1 : it.max;
-  const x = t => P + (t - t0) / (t1 - t0) * (W - 2*P);
-  const y = v => it.max === it.min ? H/2 : H - P - (v - lo) / (hi - lo) * (H - 2*P);
-  const col = it.lastChange ? (it.lastChange.dir < 0 ? 'var(--down)' : 'var(--up)') : 'var(--faint)';
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${stepPath(it.steps, x, y, it.end)}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
-}
-
-function niceTicks(lo, hi, n) {
-  const span = hi - lo || Math.max(1, hi * 0.1);
-  const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1,2,2.5,5,10].map(m => m*mag).find(s => s >= raw);
-  const out = []; for (let v = Math.floor(lo/step)*step; v <= hi + step*0.001; v += step) if (v >= lo - step*0.001) out.push(v);
-  return out;
-}
-
-function bigChart(it) {
-  const W = Math.min(600, Math.max(320, (document.querySelector('#list').clientWidth || 360) - 26)), H = 220, L = 50, R = 10, T = 12, B = 34;
-  if (!it.steps.length) return '<p class="state">유효한 가격 기록이 없습니다.</p>';
-  const t0 = +it.first, t1 = Math.max(+it.end, t0 + 3600e3);
-  const pad = Math.max((it.max - it.min) * 0.15, it.max * 0.02);
-  const lo = it.min - pad, hi = it.max + pad;
-  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
-  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const yt = niceTicks(lo, hi, 4).filter(v => v >= lo && v <= hi);
-  let g = '';
-  for (const v of yt) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v.toLocaleString('ko-KR')}</text>`;
-  const days = (t1 - t0) / 864e5, nx = W < 420 ? 3 : 4;
-  for (let i = 0; i <= nx; i++) {
-    const t = t0 + (t1 - t0) * i / nx, d = new Date(t);
-    const hm = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    const anchor = i===0?'start':i===nx?'end':'middle';
-    g += days > 1
-      ? `<text x="${x(t)}" y="${H-B+14}" text-anchor="${anchor}">${d.getMonth()+1}/${d.getDate()}<tspan x="${x(t)}" dy="12">${hm}</tspan></text>`
-      : `<text x="${x(t)}" y="${H-B+16}" text-anchor="${anchor}">${hm}</text>`;
-  }
-  const path = stepPath(it.steps, x, y, it.end);
-  const area = `${path}V${H-B}H${x(it.first)}Z`;
-  const pMax = it.steps.find(s => s.price === it.max), pMin = it.steps.find(s => s.price === it.min);
-  let dots = '';
-  if (it.max !== it.min) {
-    dots += `<circle cx="${x(pMax.t)}" cy="${y(it.max)}" r="4.5" fill="var(--up)" stroke="var(--surface)" stroke-width="2"/>`;
-    dots += `<circle cx="${x(pMin.t)}" cy="${y(it.min)}" r="4.5" fill="var(--down)" stroke="var(--surface)" stroke-width="2"/>`;
-  }
-  dots += `<circle cx="${x(it.end)}" cy="${y(it.cur)}" r="3" fill="var(--chart)"/>`;
-  return `<svg class="big" viewBox="0 0 ${W} ${H}" role="img" aria-label="가격 추이 그래프">${g}<path d="${area}" fill="var(--chart-fill)"/><path d="${path}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round"/>${dots}</svg>`;
-}
-
-function thumb(it, lg) {
-  const link = it.partners_link || it.coupang_url, src = state.imgs.get(it.product_id) || it.image_url;
-  const img = (src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" width="${lg?96:56}" height="${lg?96:56}">` : '') + (link ? '<span class="adb">광고</span>' : '');
-  return link
-    ? `<a class="thumb${lg?' lg':''}" href="${esc(link)}" target="_blank" rel="noopener sponsored" aria-label="광고: ${esc(it.name)} 쿠팡에서 보기">${img}</a>`
-    : `<span class="thumb${lg?' lg':''}">${img}</span>`;
-}
-
-function detail(it) {
-  const hist = it.steps.slice().reverse().map((s, i, arr) => {
-    const prev = arr[i+1]; let c = '<span class="chg none">시작</span>';
-    if (prev) { const d = s.price - prev.price; c = `<span class="chg ${d<0?'down':'up'}">${d<0?'↓':'↑'} ${Math.abs(d).toLocaleString('ko-KR')}</span>`; }
-    return `<li><span class="t">${fmtT(s.t)}</span><span>${won(s.price)} ${c}</span></li>`;
-  }).join('');
-  const link = it.partners_link || it.coupang_url;
-  const posts = it.posts.length ? `<h3>최저가 알림 게시</h3><ul class="hist posts">${it.posts.map(p => `<li><span class="t">${fmtT(new Date(p.posted_at))}</span><span>${won(p.price)}${p.threads_url ? ` · <a href="${esc(p.threads_url)}" target="_blank" rel="noopener">스레드</a>` : ''}</span></li>`).join('')}</ul>` : '';
-  return `<div class="detail">
-    <div class="dtop">${thumb(it, true)}<div class="dn">${esc(it.name)}${link ? '<span>사진을 누르면 쿠팡으로 이동</span>' : ''}</div></div>
-    ${it.offer ? `<div class="nowbox"><span class="k">현재 구매가 · ${OFFER[it.offer.kind].label}</span><b class="v">${won(it.offer.price)}</b><span class="c">${OFFER[it.offer.kind].cond}${it.offer.title ? ` · 쿠팡 표시 '${esc(it.offer.title)}'` : ''} · ${fmtT(it.offer.t)} 확인</span><span class="r">${OFFER[it.offer.kind].before} ${won(it.cur)} (${won(it.cur - it.offer.price)} 차이) · 실제 적용 여부와 조건은 쿠팡에서 확인</span></div><p class="sect">기록 가격 추이</p>` : ''}
-    ${bigChart(it)}
-    <p class="basis">그래프·${it.offer ? '기록 ' : ''}현재가·최고/최저/평균은 기존에 수집한 기록 가격 기준이며, 조건부 가격은 포함하지 않습니다.</p>
-    <div class="grid">
-      <div><span>${it.offer ? '기록 현재가' : '현재가'}</span><b>${won(it.cur)}</b></div>
-      <div class="mx"><span>${it.offer ? '기록 최고가' : '최고가'}</span><b>${won(it.max)}</b></div>
-      <div class="mn"><span>${it.offer ? '기록 최저가' : '최저가'}</span><b>${won(it.min)}</b></div>
-      <div><span>${it.offer ? '기록 평균가' : '평균가'}</span><b>${won(it.avg)}</b></div>
-    </div>
-    <h3>${it.offer ? '기록 가격 ' : ''}변동 이력 (${Math.max(0, it.steps.length-1)}회)</h3>
-    <ul class="hist">${hist}</ul>
-    ${posts}
-    ${link ? `<div class="btnrow"><a class="btn" href="${esc(link)}" target="_blank" rel="noopener sponsored">쿠팡에서 보기</a><span class="adl">광고</span></div>` : ''}
-    <button type="button" class="copy-item" data-label="링크 복사" aria-live="polite">링크 복사</button>
-  </div>`;
-}
-
-function pendingRow(it) {
-  return `<li class="item pending${isLinked(it) ? ' linked' : ''}" data-id="${it.product_id}">
-    <div class="rowh">${thumb(it)}<div class="head">
-      <div><div class="name">${esc(it.name)}</div>
-        <div class="meta"><span class="badge wait">기록 대기</span><span class="chg none">다음 확인 때부터 기록</span></div></div>
-      <div class="price"><b class="none">–</b></div>
-    </div></div>
-  </li>`;
-}
-
-function row(it) {
-  const lc = it.lastChange;
-  if (it.pending) return pendingRow(it);
-  const chg = lc ? `<span class="chg ${lc.dir<0?'down':'up'}">${lc.dir<0?'↓':'↑'}${Math.abs(lc.diff).toLocaleString('ko-KR')} · ${fmtT(lc.t)}</span>` : '<span class="chg none">변동 없음</span>';
-  const pct = Math.round(it.disc * 100);
-  const open = state.open.has(it.product_id);
-  return `<li class="item${isLinked(it) ? ' linked' : ''}" data-id="${it.product_id}">
-    <div class="rowh">${thumb(it)}<button class="head" aria-expanded="${open}">
-      <div><div class="name">${esc(it.name)}</div>
-        <div class="meta">${it.atLow ? (it.offer ? '<span class="badge rec">기록가 역대 최저</span>' : '<span class="badge">역대 최저</span>') : ''}${it.soldOut ? '<span class="badge so">품절</span>' : ''}${chg}</div></div>
-      ${spark(it)}
-      ${it.offer
-        ? `<div class="price"><b class="op">${won(it.offer.price)}</b><div><span class="olab">${OFFER[it.offer.kind].label}</span></div><div class="rec">${it.offer.kind === 'normal_coupon' ? '적용 전' : '기록가'} ${won(it.cur)}</div>${pct ? `<div class="rec">기록가 최고가 -${pct}%</div>` : ''}</div>`
-        : `<div class="price"><b>${won(it.cur)}</b><div class="disc ${pct ? '' : 'zero'}">${pct ? `최고가 -${pct}%` : '최고가'}</div></div>`}
-    </button></div>
-    ${open ? detail(it) : ''}
-  </li>`;
-}
-
-function render() {
-  $('#gone').hidden = !state.gone;
-  $('#sort').value = state.sort;
-  if (!state.loaded) return;  // 불러오는 중·실패 화면을 빈 목록으로 덮지 않는다
-  const q = state.q.trim().toLowerCase();
-  let list = state.items.filter(it => (isLinked(it) || ((state.cat === '전체' || it.category === state.cat) && (!state.lowOnly || it.atLow))) && (!q || it.name.toLowerCase().includes(q)));
-  const cmp = {
-    disc: (a,b) => b.disc - a.disc || (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || a.name.localeCompare(b.name, 'ko'),
-    recent: (a,b) => (+(b.lastChange?.t||0)) - (+(a.lastChange?.t||0)) || b.disc - a.disc,
-    name: (a,b) => a.name.localeCompare(b.name, 'ko'),
-  }[state.sort];
-  list.sort((a,b) => (isLinked(b) - isLinked(a)) || (a.pending - b.pending) || cmp(a,b));
-  const nPend = list.filter(i => i.pending).length;
-  $('#count').textContent = `${list.length}개 상품` + (nPend ? ` · 기록 대기 ${nPend}개` : '');
-  $('#list').innerHTML = list.length ? list.map(row).join('') : state.lowOnly && !q
-    ? `<li class="state">${state.cat === '전체' ? '' : `${esc(state.cat)} 카테고리에 `}지금 역대 최저인 상품이 없어요.<br>다른 카테고리를 고르거나 ‘역대 최저만’을 꺼 보세요.</li>`
-    : '<li class="state">조건에 맞는 상품이 없습니다.</li>';
-}
-
-function renderChips() {
-  const low = $('#lowOnly');
-  low.setAttribute('aria-pressed', state.lowOnly);
-  if (!state.loaded) return;
-  low.textContent = `역대 최저만 ${state.items.filter(i => i.atLow && (state.cat === '전체' || i.category === state.cat)).length}`;
-  $('#chips').innerHTML = allCats().map(c => {
-    const n = c === '전체' ? state.items.length : state.items.filter(i => i.category === c).length;
-    return n || c === '전체' || c === state.cat ? `<button class="chip" data-cat="${c}" aria-pressed="${state.cat===c}">${c} ${n}</button>` : '';
-  }).join('');
-  // 주소로 고른 카테고리가 가로 스크롤 밖에 있으면 보이게 옮긴다
-  const box = $('#chips'), on = box.querySelector('[aria-pressed=true]');
-  const b = box.getBoundingClientRect(), o = on.getBoundingClientRect();
-  if (o.right > b.right) box.scrollLeft += o.right - b.right; else if (o.left < b.left) box.scrollLeft += o.left - b.left;
-}
-
-// 상품 카드를 필터 바 바로 아래에 맞추고, 화면이 낮으면 그래프 끝이 쿠팡 버튼 위에 오도록 더 내린다
-function scrollToLinked() {
-  const li = $('.item.linked'); if (!li) return;
-  const pageY = el => el.getBoundingClientRect().top + scrollY, bar = $('.controls').offsetHeight + 8;
-  let y = pageY(li) - bar;
-  const chart = li.querySelector('.big');
-  if (chart) {
-    const btn = li.querySelector('.btnrow')?.offsetHeight || 0;
-    const chartEnd = chart.getBoundingClientRect().bottom + scrollY - (innerHeight - btn - 4);
-    y = Math.max(y, Math.min(chartEnd, pageY(chart) - bar));
-  }
-  scrollTo(0, y);
-}
-
-async function copyLink(btn, url) {
-  let ok = false;
-  try { await navigator.clipboard.writeText(url); ok = true; } catch {
-    const t = document.createElement('textarea');
-    t.value = url; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
-    document.body.append(t); t.select();
-    try { ok = document.execCommand('copy'); } catch {}
-    t.remove(); btn.focus({ preventScroll: true });
-  }
-  btn.textContent = ok ? '복사됐어요 ✓' : '복사 실패 · 직접 복사';
-  clearTimeout(btn.timer);
-  btn.timer = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1800);
-  // 자동 복사가 모두 막힌 브라우저에서는 주소를 직접 복사할 수 있게 보여 준다
-  const host = btn.closest('.tools') || btn;
-  if (host.nextElementSibling?.matches('.copy-url')) host.nextElementSibling.remove();
-  if (!ok) {
-    const f = document.createElement('input');
-    f.className = 'copy-url'; f.readOnly = true; f.value = url; f.setAttribute('aria-label', '복사할 주소');
-    host.after(f); f.select();
-  }
-}
-
-function renderSummary(lastCheck) {
-  const today = dayKey(new Date());
-  const changed = state.items.filter(i => i.lastChange && dayKey(i.lastChange.t) === today).length;
-  const low = state.items.filter(i => i.atLow).length;
-  const s = $('#summary').children;
-  s[0].querySelector('b').textContent = state.items.length;
-  s[1].querySelector('b').textContent = changed;
-  s[2].querySelector('b').textContent = low;
-  s[3].querySelector('b').textContent = lastCheck ? fmtT(new Date(lastCheck)) : '–';
-}
-
-async function load() {
-  $('#list').innerHTML = '<li class="state"><div class="spin"></div>가격 데이터를 불러오는 중…</li>';
-  try {
-    const [products, points, posts, imgs] = await Promise.all([
-      getAll('products', 'product_id,name,category,delivery,review_count,coupang_url,partners_link,image_url,tracking', 'product_id', 'tracking=eq.true'),
-      // offer_* 열은 migration 20261211190000 이후에만 있다. 없으면 기존 5열로 다시 읽는다(호환).
-      getAll('price_points', 'product_id,checked_at,price,sold_out,is_latest,offer_price,offer_kind,offer_title,offer_base_price', 'product_id,checked_at')
-        .catch(() => getAll('price_points', 'product_id,checked_at,price,sold_out,is_latest', 'product_id,checked_at')),
-      getAll('lowest_posts', 'product_id,posted_at,price,threads_url', 'posted_at').catch(() => []),
-      getAll('product_images', 'product_id,image_url', 'product_id').catch(() => []),
-    ]);
-    state.imgs = new Map(imgs.filter(r => r.image_url).map(r => [r.product_id, r.image_url]));
-    const { items, lastCheck } = build(products, points, posts);
-    state.items = items;
-    state.loaded = true;
-    if (!allCats().includes(state.cat)) state.cat = '전체';
-    if (state.item && items.length) {
-      const it = items.find(isLinked);
-      if (it) state.open.add(it.product_id);
-      else { state.gone = true; state.lowOnly = true; }
-    }
-    renderSummary(lastCheck); renderChips(); render(); scrollToLinked();
-  } catch (e) {
-    console.error(e);
-    $('#list').innerHTML = `<li class="state err">데이터를 불러오지 못했습니다 (${esc(e.message)}).<br><button id="retry">다시 시도</button></li>`;
-  }
-}
-
-$('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
-$('#sort').addEventListener('change', e => change({ sort: e.target.value }));
-$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; change({ cat: b.dataset.cat }); });
-$('#lowOnly').addEventListener('click', () => change({ lowOnly: !state.lowOnly }));
-$('#copyFilter').addEventListener('click', e => copyLink(e.currentTarget, shareUrl(filterParams())));
-$('#summary').addEventListener('click', e => {
-  const act = e.target.closest('[data-act]')?.dataset.act;
-  if (act === 'lowest') change({ lowOnly: true });
-  else if (act === 'recent') change({ sort: 'recent' });
-  else if (act === 'all') { $('#q').value = ''; change({ cat: '전체', lowOnly: false, sort: 'disc', q: '' }); }
-});
-$('#list').addEventListener('click', e => {
-  if (e.target.id === 'retry') return load();
-  const copy = e.target.closest('.copy-item');
-  if (copy) {
-    const it = state.items.find(i => String(i.product_id) === copy.closest('.item').dataset.id);
-    const p = new URLSearchParams({ item: it.product_id });
-    if (it.category) p.set('cat', it.category);
-    return copyLink(copy, shareUrl(p));
-  }
-  if (e.target.closest('.thumb')) { e.stopPropagation(); return; }
-  const h = e.target.closest('.rowh'); if (!h) return;
-  const li = h.closest('.item'), id = +li.dataset.id;
-  if (li.classList.contains('pending')) return;
-  state.open.has(id) ? state.open.delete(id) : state.open.add(id);
-  const it = state.items.find(i => i.product_id === id);
-  li.outerHTML = row(it);
-});
-document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG' && t.parentElement?.classList.contains('thumb')) t.remove(); }, true);
-readUrl();
-if (state.item) history.scrollRestoration = 'manual';  // 새로고침해도 링크 상품 위치로
-load();
-</script>
+<script src="/config.js"></script>
+<script src="/picks.js"></script>
+<script src="/prices.js"></script>
 </body>
 </html>
